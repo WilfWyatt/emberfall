@@ -483,6 +483,8 @@ export interface Player {
   equipment: { weapon: string; armor: string; trinket: string | null };
   inventory: { id: string; qty: number }[];
   boons: string[];
+  /** Recruited companion id, or null when traveling alone. */
+  companionId: string | null;
 }
 
 export interface DerivedStats {

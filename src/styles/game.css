@@ -49,6 +49,10 @@
   white-space: nowrap;
 }
 .gh-badge svg { color: #d7b670; }
+.gh-badge.gh-toggle { cursor: pointer; font-family: var(--display); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; background: rgba(246, 207, 122, 0.08); border-color: rgba(246, 207, 122, 0.3); color: #dcb974; }
+.gh-badge.gh-toggle:hover { background: rgba(246, 207, 122, 0.16); }
+.legend-toggle { align-self: flex-start; margin-top: 6px; padding: 4px 10px; border: 1px solid var(--line-soft); border-radius: 8px; background: rgba(255, 255, 255, 0.03); color: #a9a294; font-family: var(--display); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.legend-toggle:hover { color: #e9dcc0; background: rgba(246, 207, 122, 0.08); }
 .gh-badge em { font-style: normal; font-size: 0.68rem; color: #a9a293; }
 .gh-badge.level { border-color: rgba(246, 207, 122, 0.28); }
 .gh-badge.level em { color: #cdb98b; }
@@ -295,6 +299,10 @@
 .tag.danger-4 .danger-pips i.on, .tag.danger-5 .danger-pips i.on { background: #ff5d4a; }
 
 .location-body { padding: 15px 18px 18px; display: flex; flex-direction: column; gap: 13px; }
+.loc-tabs { display: flex; gap: 4px; padding: 0 0 2px; border-bottom: 1px solid var(--line-soft); margin-bottom: 2px; }
+.loc-tab { flex: 1; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px 8px 0 0; background: transparent; color: #a9a294; font-family: var(--display); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: background 0.12s, color 0.12s, border-color 0.12s; }
+.loc-tab:hover { color: #e9dcc0; background: rgba(246, 207, 122, 0.06); }
+.loc-tab.active { color: #f6e7c8; background: rgba(246, 207, 122, 0.12); border-color: var(--line-soft); border-bottom-color: transparent; }
 .location-lead { font-size: 0.98rem; color: #d8d0c1; margin: 0; line-height: 1.5; }
 .town-teaser { background: rgba(246, 207, 122, 0.06); border: 1px solid rgba(246, 207, 122, 0.2); border-radius: 10px; padding: 10px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
 .town-teaser div { display: flex; flex-direction: column; }

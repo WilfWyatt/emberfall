@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type Dispatch } from 'react';
-import { BedDouble, Coins, ScrollText, ShoppingBag, Sun, X } from 'lucide-react';
+import { BedDouble, Coins, ScrollText, ShoppingBag, Sun, Users, X } from 'lucide-react';
 import Icon from './Icon';
 import { useDialogFocus } from './useDialogFocus';
 import { CONSUMABLE_STOCK, ITEMS, RATION_PRICE, sellPrice } from '../game/items';
 import { derivePlayer, itemStatLine, unmetRequirements } from '../game/rules';
 import { getTownOffers, questLabel } from '../game/quests';
+import { COMPANIONS, companionById } from '../game/companions';
 import { innCost, templeCost, type GameAction } from '../game/engine';
 import type { GameState, ItemDef } from '../game/types';
 
@@ -14,7 +15,7 @@ interface Props {
   onClose: () => void;
 }
 
-type TownTab = 'market' | 'board' | 'inn' | 'temple';
+type TownTab = 'market' | 'board' | 'inn' | 'temple' | 'companion';
 
 function RarityName({ item }: { item: ItemDef }) {
   return <span className={`item-name rarity-${item.rarity}`}>{item.name}</span>;
@@ -57,6 +58,7 @@ export default function TownModal({ state, dispatch, onClose }: Props) {
     { id: 'board', label: 'Rumor Board', icon: ScrollText },
     { id: 'inn', label: 'Inn', icon: BedDouble },
     { id: 'temple', label: 'Temple', icon: Sun },
+    { id: 'companion', label: 'Companion', icon: Users },
   ];
 
   return (
@@ -301,6 +303,48 @@ export default function TownModal({ state, dispatch, onClose }: Props) {
                   </div>
                 </article>
               </div>
+            </div>
+          )}
+
+          {tab === 'companion' && (
+            <div className="companion-pane">
+              {(() => {
+                const current = companionById(player.companionId);
+                if (current) {
+                  return (
+                    <div className="companion-card">
+                      <div className="companion-head">
+                        <span className="companion-icon"><Icon name={current.icon} size={26} /></span>
+                        <div>
+                          <h3>{current.name}</h3>
+                          <p>{current.description}</p>
+                        </div>
+                      </div>
+                      <p className="companion-line">“{current.line}”</p>
+                      <p className="companion-bonus">Grants: {Object.entries(current.statBonuses).map(([k, v]) => `+${v} ${k.charAt(0).toUpperCase() + k.slice(1)}`).join(', ')}.</p>
+                      <button className="btn btn-secondary" onClick={() => dispatch({ type: 'DISMISS_COMPANION' })}>Part Ways</button>
+                    </div>
+                  );
+                }
+                return (
+                  <div className="companion-grid">
+                    {COMPANIONS.map((c) => (
+                      <article key={c.id} className="companion-offer">
+                        <span className="companion-icon"><Icon name={c.icon} size={22} /></span>
+                        <h4>{c.name}</h4>
+                        <p>{c.description}</p>
+                        <p className="companion-bonus">Grants: {Object.entries(c.statBonuses).map(([k, v]) => `+${v} ${k.charAt(0).toUpperCase() + k.slice(1)}`).join(', ')}.</p>
+                        <div className="companion-foot">
+                          <span className="shop-price">{c.cost} gold</span>
+                          <button className="btn btn-primary btn-sm" disabled={gold < c.cost} onClick={() => dispatch({ type: 'RECRUIT_COMPANION', companionId: c.id })}>
+                            {gold < c.cost ? `Need ${c.cost} gold` : 'Recruit'}
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
           )}
         </div>

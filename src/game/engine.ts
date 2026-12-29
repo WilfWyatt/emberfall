@@ -34,6 +34,7 @@ import {
   type PlayerAction,
 } from './battle';
 import { BIOME_INFO, advanceClock, findPath, generateWorld, getTile, weatherForDay, weatherDef } from './world';
+import { COMPANIONS, companionById } from './companions';
 import { STAT_KEYS, STAT_NAMES } from './types';
 import type {
   BattleSetup,
@@ -536,6 +537,8 @@ export type GameAction =
   | { type: 'USE_ITEM'; itemId: string }
   | { type: 'CHOOSE_BOON'; boonId: string }
   | { type: 'MAIN_TALK' }
+  | { type: 'RECRUIT_COMPANION'; companionId: string }
+  | { type: 'DISMISS_COMPANION' }
   | { type: 'ACK_ENDING' }
   | { type: 'CLAIM_EPILOGUE' }
   | { type: 'CLEAR_NOTICE' };
@@ -1073,6 +1076,31 @@ function doMainTalk(state: GameState) {
   notify(state, `The Sundered Crown: two shards, two keepers. ${spireName} and ${throneName} are marked on your map.`, 'good');
 }
 
+function doRecruitCompanion(state: GameState, companionId: string) {
+  const blocked = blockReason(state);
+  if (blocked) return notify(state, blocked, 'bad');
+  const town = currentTown(state);
+  if (!town) return notify(state, 'Companions are recruited in towns.', 'bad');
+  const def = COMPANIONS.find((c) => c.id === companionId);
+  if (!def) return notify(state, 'That companion is not available.', 'bad');
+  if (state.player.companionId) return notify(state, 'Dismiss your current companion first.', 'bad');
+  if (state.player.gold < def.cost) return notify(state, `You need ${def.cost} gold to recruit ${def.name}.`, 'bad');
+  state.player.gold -= def.cost;
+  state.player.companionId = def.id;
+  addJournal(state, `${def.name} joins your road.`, 'story');
+  notify(state, `${def.name} joins you.`, 'good');
+}
+
+function doDismissCompanion(state: GameState) {
+  const blocked = blockReason(state);
+  if (blocked) return notify(state, blocked, 'bad');
+  const def = companionById(state.player.companionId);
+  if (!def) return notify(state, 'You travel alone.', 'info');
+  state.player.companionId = null;
+  addJournal(state, `${def.name} parts ways with you.`, 'story');
+  notify(state, `${def.name} leaves your company.`, 'info');
+}
+
 function doAckEnding(state: GameState) {
   const mq = state.mainQuest;
   if (!mq || mq.stage < 3 || mq.endingSeen) return;
@@ -1124,6 +1152,8 @@ export function gameReducer(prev: GameState, action: GameAction): GameState {
     case 'USE_ITEM': doUseItem(state, action.itemId); break;
     case 'CHOOSE_BOON': applyBoon(state, action.boonId); break;
     case 'MAIN_TALK': doMainTalk(state); break;
+    case 'RECRUIT_COMPANION': doRecruitCompanion(state, action.companionId); break;
+    case 'DISMISS_COMPANION': doDismissCompanion(state); break;
     case 'ACK_ENDING': doAckEnding(state); break;
     case 'CLAIM_EPILOGUE': doClaimEpilogue(state); break;
     default:
@@ -1296,7 +1326,11 @@ function validPlayer(player: unknown): Player | null {
   if (!Array.isArray(player.boons) || !player.boons.every(isStr)) return null;
   if (!Array.isArray(player.inventory)) return null;
   if (!player.inventory.every((row) => isRecord(row) && isStr(row.id) && own(ITEMS, row.id) && isInt(row.qty, 1, 1_000_000))) return null;
-  return player as unknown as Player;
+  const cid = player.companionId;
+  if (cid !== null && cid !== undefined && (!isStr(cid) || !COMPANIONS.some((c) => c.id === cid))) return null;
+  const normalized = player as unknown as Player;
+  if (normalized.companionId === undefined) normalized.companionId = null;
+  return normalized;
 }
 
 function validSaveState(parsed: unknown): GameState | null {

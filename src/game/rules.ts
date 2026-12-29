@@ -9,6 +9,7 @@ import {
   xpForNext,
 } from './data';
 import { ITEMS } from './items';
+import { companionById } from './companions';
 import { STAT_KEYS } from './types';
 import type { AncestryId, ArmorDef, BoonDef, ClassId, DerivedStats, ItemDef, PassiveBonuses, Player, StatKey, Stats, TrinketDef, WeaponDef } from './types';
 
@@ -67,7 +68,15 @@ export function derivePlayer(player: Player): DerivedStats {
   const armor = armorOf(player);
   const weapon = weaponOf(player);
   const trinket = trinketOf(player);
-  const mods = Object.fromEntries(STAT_KEYS.map((k) => [k, statMod(player.stats[k])])) as Record<StatKey, number>;
+  const companion = companionById(player.companionId);
+  const effectiveStats: Stats = { ...player.stats };
+  if (companion) {
+    for (const [k, v] of Object.entries(companion.statBonuses)) {
+      const key = k as StatKey;
+      effectiveStats[key] += v as number;
+    }
+  }
+  const mods = Object.fromEntries(STAT_KEYS.map((k) => [k, statMod(effectiveStats[k])])) as Record<StatKey, number>;
   const prof = 2 + Math.floor((player.level - 1) / 4);
   const passives: PassiveBonuses = { ...EMPTY_PASSIVES };
   for (const id of player.boons) {
@@ -95,7 +104,7 @@ export function derivePlayer(player: Player): DerivedStats {
   const weaponAttackMod = prof + mods[weapon.attackStat] + (weapon.bonus ?? 0) + passives.attackBonus;
   const weaponDamageMod = mods[weapon.attackStat] + (weapon.bonus ?? 0) + passives.weaponDamageBonus;
   return {
-    stats: { ...player.stats },
+    stats: { ...effectiveStats },
     mods,
     prof,
     maxHp,
@@ -161,6 +170,7 @@ export function newPlayer(opts: {
     equipment: { weapon: cls.startingWeapon, armor: cls.startingArmor, trinket: cls.startingTrinket ?? null },
     inventory: inv,
     boons: [],
+    companionId: null,
   };
   const d = derivePlayer(player);
   player.hp = d.maxHp;

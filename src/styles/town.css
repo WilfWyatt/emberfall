@@ -277,3 +277,28 @@
 .temple-price { font-family: var(--display); font-size: 0.84rem; color: var(--gold-bright); white-space: nowrap; }
 .temple-bless { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .bless-count { font-family: var(--display); font-size: 0.64rem; color: #1d1407; background: var(--gold); border-radius: 999px; padding: 1px 7px; font-weight: 700; }
+
+/* ─── Companion pane ──────────────────────────────────────────────────────── */
+.companion-pane { display: flex; flex-direction: column; gap: 12px; }
+.companion-card, .companion-offer {
+  background: rgba(246, 207, 122, 0.06);
+  border: 1px solid rgba(246, 207, 122, 0.28);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.companion-head { display: flex; align-items: center; gap: 10px; }
+.companion-icon {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(246, 207, 122, 0.4); color: var(--gold-bright);
+  flex-shrink: 0;
+}
+.companion-card h3, .companion-offer h4 { margin: 0; font-family: var(--display); color: #f6e7c8; }
+.companion-card p, .companion-offer p { margin: 0; font-size: 0.86rem; color: #b8b1a3; line-height: 1.4; }
+.companion-line { font-style: italic; color: #c4bcad; }
+.companion-bonus { font-size: 0.8rem; color: #dcb974; }
+.companion-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.companion-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }

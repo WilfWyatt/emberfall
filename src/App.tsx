@@ -19,6 +19,7 @@ import { playSfx, setMusicMode } from './game/audio';
 import { ANCESTRY_MAP, CLASS_MAP, LEVEL_CAP } from './game/data';
 import { createNewGame, deleteSave, gameReducer, loadGame, saveGame } from './game/engine';
 import { derivePlayer, xpProgress } from './game/rules';
+import { companionById } from './game/companions';
 import { formatClock, regionOf, timePhase, weatherDef } from './game/world';
 import type { GameState } from './game/types';
 
@@ -29,6 +30,9 @@ function GameView({ initial, onExit, onRestored }: { initial: GameState; onExit:
   const [state, dispatch] = useReducer(gameReducer, initial);
   const [townOpen, setTownOpen] = useState(false);
   const [panel, setPanel] = useState<PanelId>(null);
+  const [showBadges, setShowBadges] = useState<boolean>(() => {
+    try { return localStorage.getItem('emberfall_show_badges') === '1'; } catch { return false; }
+  });
 
   const noticeId = state.notice?.id ?? null;
   const eventId = state.event?.id ?? null;
@@ -143,9 +147,17 @@ function GameView({ initial, onExit, onRestored }: { initial: GameState; onExit:
           </div>
           <div className="gh-badges">
             <span className="gh-badge level" title="Level and experience"><Shield size={13} /> Lv {player.level}{player.level < LEVEL_CAP && <em> · {xp.current}/{xp.needed} XP</em>}</span>
-            <span className="gh-badge gold" title="Gold"><Coins size={13} /> {player.gold}</span>
-            <span className="gh-badge" title="Rations"><Icon name="camp" size={13} /> {player.rations}</span>
-            <span className="gh-badge time" title={weather.description}><Icon name={weather.icon} size={13} /> Day {state.day} · {formatClock(state.hour)} · {timePhase(state.hour)}</span>
+            {companionById(player.companionId) && <span className="gh-badge" title="Companion"><User size={13} /> {companionById(player.companionId)!.name}</span>}
+            {showBadges && (
+              <>
+                <span className="gh-badge gold" title="Gold"><Coins size={13} /> {player.gold}</span>
+                <span className="gh-badge" title="Rations"><Icon name="camp" size={13} /> {player.rations}</span>
+                <span className="gh-badge time" title={weather.description}><Icon name={weather.icon} size={13} /> Day {state.day} · {formatClock(state.hour)} · {timePhase(state.hour)}</span>
+              </>
+            )}
+            <button className="gh-badge gh-toggle" title={showBadges ? 'Hide details' : 'Show details'} onClick={() => { const next = !showBadges; setShowBadges(next); try { localStorage.setItem('emberfall_show_badges', next ? '1' : '0'); } catch {} }}>
+              {showBadges ? 'Less' : 'More'}
+            </button>
           </div>
         </div>
 

@@ -24,6 +24,7 @@ export default function WorldMap({ state, onTravel, onFastTravel }: Props) {
   const { world, tileId, discovered, cleared, quests, player, waystones } = state;
   const [selected, setSelected] = useState<number | null>(null);
   const [hovered, setHovered] = useState<number | null>(null);
+  const [showLegend, setShowLegend] = useState(false);
 
   useEffect(() => {
     setSelected(null);
@@ -247,6 +248,8 @@ export default function WorldMap({ state, onTravel, onFastTravel }: Props) {
         )}
       </div>
 
+      <button className="legend-toggle" onClick={() => setShowLegend((v) => !v)}>{showLegend ? 'Hide legend' : 'Show legend'}</button>
+      {showLegend && (
       <div className="map-legend">
         <div className="legend-row">
           <span className="legend-title">Terrain</span>
@@ -265,6 +268,7 @@ export default function WorldMap({ state, onTravel, onFastTravel }: Props) {
           <span className="legend-item"><span className="legend-quest"><Icon name="scroll" size={10} /></span> Active job</span>
         </div>
       </div>
+      )}
     </div>
   );
 }
