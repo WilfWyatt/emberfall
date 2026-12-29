@@ -60,7 +60,11 @@
   box-shadow: 0 0 18px rgba(246, 207, 122, 0.35);
   flex-shrink: 0;
 }
+.title-top-right { display: flex; align-items: center; gap: 10px; }
 .title-top-note { font-size: 0.8rem; color: #c2bcaf; letter-spacing: 0.02em; text-shadow: 0 1px 6px #000; }
+.title-sound-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(246, 207, 122, 0.32); background: rgba(8, 12, 17, 0.55); color: #e9d6ad; cursor: pointer; flex-shrink: 0; transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease; }
+.title-sound-btn:hover { border-color: rgba(246, 207, 122, 0.65); color: #f6cf7a; background: rgba(8, 12, 17, 0.75); }
+.title-sound-btn:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
 
 .title-content {
   position: relative;

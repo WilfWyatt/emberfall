@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, Copy, Keyboard, Map, RotateCcw, Save, Swords, Trash2, Type, Upload, X } from 'lucide-react';
+import { BookOpen, Copy, Keyboard, Map, RotateCcw, Save, Swords, Trash2, Type, Upload, Volume2, VolumeX, X } from 'lucide-react';
 import Icon from './Icon';
 import RestoreForm from './RestoreForm';
 import { useDialogFocus } from './useDialogFocus';
+import { useAudioSettings } from '../game/audio';
 import { encodeSaveCode } from '../game/backup';
 import { WAYSTONE_TRAVEL_HOURS } from '../game/engine';
 import { TEXT_SIZE_OPTIONS, applyTextSize, loadTextSize, saveTextSize, type TextSize } from '../game/prefs';
@@ -21,6 +22,7 @@ export default function MenuModal({ state, onClose, onExit, onDelete, onRestored
   const [restoring, setRestoring] = useState(false);
   const [backup, setBackup] = useState<{ code: string | null; copied: boolean; msg: string | null; err: string | null }>({ code: null, copied: false, msg: null, err: null });
   const [textSize, setTextSize] = useState<TextSize>(loadTextSize);
+  const { settings: audio, setMusicEnabled, setSfxEnabled, setVolume, setMuted } = useAudioSettings();
   const dialogRef = useDialogFocus<HTMLDivElement>();
 
   const chooseTextSize = (size: TextSize) => {
@@ -121,6 +123,59 @@ export default function MenuModal({ state, onClose, onExit, onDelete, onRestored
                     {o.label}
                   </button>
                 ))}
+              </div>
+            </div>
+          </section>
+
+          <section className="sheet-section">
+            <h3 className="sheet-heading"><Volume2 size={16} /> Sound</h3>
+            <div className="sound-prefs">
+              <div className="pref-row">
+                <div>
+                  <strong>Music</strong>
+                  <p>Quiet road music while you travel, and drums when blades are drawn.</p>
+                </div>
+                <div className="pref-options" role="group" aria-label="Music">
+                  <button type="button" className={`btn btn-sm ${audio.music ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={audio.music} onClick={() => setMusicEnabled(true)}>On</button>
+                  <button type="button" className={`btn btn-sm ${!audio.music ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={!audio.music} onClick={() => setMusicEnabled(false)}>Off</button>
+                </div>
+              </div>
+              <div className="pref-row">
+                <div>
+                  <strong>Sound Effects</strong>
+                  <p>Hits, critical hits, heals, coins and menu clicks.</p>
+                </div>
+                <div className="pref-options" role="group" aria-label="Sound effects">
+                  <button type="button" className={`btn btn-sm ${audio.sfx ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={audio.sfx} onClick={() => setSfxEnabled(true)}>On</button>
+                  <button type="button" className={`btn btn-sm ${!audio.sfx ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={!audio.sfx} onClick={() => setSfxEnabled(false)}>Off</button>
+                </div>
+              </div>
+              <div className="pref-row">
+                <div>
+                  <strong>Volume</strong>
+                  <p>Turn all music and sounds up or down. Your choice is kept on this device.</p>
+                </div>
+                <div className="volume-control">
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={audio.volume}
+                    aria-label="Volume"
+                    onChange={(e) => setVolume(Number(e.target.value))}
+                  />
+                  <span className="volume-value">{audio.volume}%</span>
+                </div>
+              </div>
+              <div className="pref-row">
+                <div>
+                  <strong>{audio.muted ? 'Sound is muted' : 'Mute everything'}</strong>
+                  <p>{audio.muted ? 'No music or sound effects will play until you unmute.' : 'Silence all music and sound effects in one click.'}</p>
+                </div>
+                <button type="button" className={`btn btn-sm ${audio.muted ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={audio.muted} onClick={() => setMuted(!audio.muted)}>
+                  {audio.muted ? <Volume2 size={15} /> : <VolumeX size={15} />} {audio.muted ? 'Unmute' : 'Mute'}
+                </button>
               </div>
             </div>
           </section>

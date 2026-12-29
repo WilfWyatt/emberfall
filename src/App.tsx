@@ -15,6 +15,7 @@ import TitleScreen, { type SaveSummary } from './components/TitleScreen';
 import Toast from './components/Toast';
 import TownModal from './components/TownModal';
 import WorldMap from './components/WorldMap';
+import { playSfx, setMusicMode } from './game/audio';
 import { ANCESTRY_MAP, CLASS_MAP, LEVEL_CAP } from './game/data';
 import { createNewGame, deleteSave, gameReducer, loadGame, saveGame } from './game/engine';
 import { derivePlayer, xpProgress } from './game/rules';
@@ -34,15 +35,24 @@ function GameView({ initial, onExit, onRestored }: { initial: GameState; onExit:
   const battleId = state.battle?.id ?? null;
   const boonOpen = !!state.pendingBoonChoices;
   const endingOpen = state.mainQuest.stage >= 3 && !state.mainQuest.endingSeen;
+  const inBattle = !!state.battle && state.battle.phase === 'active';
+
+  // Battle music while blows are traded; road music everywhere else.
+  useEffect(() => {
+    setMusicMode(inBattle ? 'battle' : 'ambient');
+  }, [inBattle]);
 
   // Autosave after every action.
   useEffect(() => {
     saveGame(state);
   }, [state]);
 
-  // Notices fade on their own.
+  // Notices fade on their own and give a short sound cue.
   useEffect(() => {
     if (noticeId === null) return;
+    const tone = state.notice?.tone;
+    if (tone === 'good') playSfx('coin');
+    else if (tone === 'bad') playSfx('deny');
     const t = window.setTimeout(() => dispatch({ type: 'CLEAR_NOTICE' }), 3800);
     return () => window.clearTimeout(t);
   }, [noticeId]);
@@ -188,6 +198,11 @@ export default function App() {
   const [route, setRoute] = useState<Route>('title');
   const [initial, setInitial] = useState<GameState | null>(null);
   const [runKey, setRunKey] = useState(0);
+
+  // The title and creation screens share the quiet road music.
+  useEffect(() => {
+    if (route !== 'game') setMusicMode('ambient');
+  }, [route]);
 
   const startGame = (game: GameState) => {
     setInitial(game);

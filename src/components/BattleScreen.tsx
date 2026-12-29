@@ -3,6 +3,7 @@ import { ArrowRight, Coins, Heart, Info, Shield, Skull, Sparkles, Swords, Target
 import Icon from './Icon';
 import Toast from './Toast';
 import { ABILITIES, STATUSES } from '../game/data';
+import { playSfx } from '../game/audio';
 import { enemyAbility } from '../game/enemies';
 import { ITEMS } from '../game/items';
 import { basicAttack, currentCombatant, findCombatant, playerCombatant } from '../game/battle';
@@ -170,6 +171,48 @@ export default function BattleScreen({ state, dispatch }: Props) {
     setShowItems(false);
     setTargetId(null);
   }, [b?.id]);
+
+  // Hit, critical, heal and miss sounds follow the newest floating numbers.
+  const fxSeq = b?.fx?.seq ?? 0;
+  const phase = b?.phase ?? null;
+  const previousPhase = useRef<string | null>(null);
+  const playedFxSeq = useRef(0);
+
+  useEffect(() => {
+    if (!b || fxSeq === 0 || fxSeq === playedFxSeq.current) return;
+    const fx = b.fx;
+    if (!fx || fx.seq !== fxSeq) return;
+    playedFxSeq.current = fxSeq;
+    const heroId = b.combatants.find((c) => c.kind === 'player')?.id;
+    const results = fx.results;
+    if (results.some((r) => r.kind === 'crit')) {
+      playSfx('crit');
+      return;
+    }
+    const hits = results.filter((r) => r.kind === 'damage');
+    if (hits.length > 0) {
+      playSfx(hits.some((r) => r.targetId === heroId) ? 'hurt' : 'hit');
+      return;
+    }
+    if (results.some((r) => r.kind === 'heal')) {
+      playSfx('heal');
+      return;
+    }
+    if (results.some((r) => r.kind === 'miss')) {
+      playSfx('miss');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fxSeq]);
+
+  // Victory, defeat and escape sounds when the battle ends.
+  useEffect(() => {
+    const previous = previousPhase.current;
+    previousPhase.current = phase;
+    if (!phase || phase === previous) return;
+    if (phase === 'won') playSfx('victory');
+    else if (phase === 'lost') playSfx('defeat');
+    else if (phase === 'fled') playSfx('miss');
+  }, [phase]);
 
   if (!b) return null;
   const pc = playerCombatant(b);

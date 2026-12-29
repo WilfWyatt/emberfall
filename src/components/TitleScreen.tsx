@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ChevronRight, ClipboardPaste, Dices, Footprints, Map, RotateCcw, Shield, Sparkles, Swords, X } from 'lucide-react';
+import { ChevronRight, ClipboardPaste, Dices, Footprints, Map, RotateCcw, Shield, Sparkles, Swords, Volume2, VolumeX, X } from 'lucide-react';
 import RestoreForm from './RestoreForm';
 import { useDialogFocus } from './useDialogFocus';
 import hero from '../assets/hero.png';
+import { useAudioSettings } from '../game/audio';
 import type { GameState } from '../game/types';
 
 export interface SaveSummary {
@@ -26,6 +27,7 @@ export default function TitleScreen({ hasSave, summary, onContinue, onNew, onRes
   const [confirmNew, setConfirmNew] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
   const restoreRef = useDialogFocus<HTMLDivElement>(restoreOpen);
+  const { settings: audioSettings, setMuted } = useAudioSettings();
 
   useEffect(() => {
     if (!restoreOpen) return;
@@ -45,7 +47,19 @@ export default function TitleScreen({ hasSave, summary, onContinue, onNew, onRes
           <span className="brand-sigil"><Sparkles size={14} /></span>
           <span>A text RPG of the Sundered Realm</span>
         </div>
-        <div className="title-top-note">Single player · Autosaves as you play</div>
+        <div className="title-top-right">
+          <div className="title-top-note">Single player · Autosaves as you play</div>
+          <button
+            type="button"
+            className="title-sound-btn"
+            onClick={() => setMuted(!audioSettings.muted)}
+            aria-label={audioSettings.muted ? 'Unmute sound' : 'Mute sound'}
+            aria-pressed={audioSettings.muted}
+            title={audioSettings.muted ? 'Unmute sound' : 'Mute sound'}
+          >
+            {audioSettings.muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+          </button>
+        </div>
       </header>
 
       <main className="title-content">

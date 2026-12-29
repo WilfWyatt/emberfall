@@ -315,6 +315,11 @@
 .pref-row p { margin: 2px 0 0; font-size: 0.83rem; color: #aba496; line-height: 1.42; }
 .pref-options { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .pref-options .btn { min-width: 68px; }
+.sound-prefs { display: flex; flex-direction: column; gap: 8px; }
+.volume-control { display: inline-flex; align-items: center; gap: 10px; }
+.volume-control input[type="range"] { width: 156px; max-width: 46vw; accent-color: #e0a94a; cursor: pointer; }
+.volume-control input[type="range"]:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; border-radius: 4px; }
+.volume-value { min-width: 42px; text-align: right; font-family: var(--display); font-size: 0.78rem; font-weight: 600; color: #ecd093; }
 .save-note { display: flex; align-items: flex-start; gap: 6px; font-size: 0.84rem; color: #aba496; line-height: 1.4; margin: 0; }
 .save-note svg { color: var(--gold); margin-top: 3px; }
 .menu-button-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
