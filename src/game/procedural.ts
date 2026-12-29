@@ -8,12 +8,35 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const evId = () => `ev_${Math.random().toString(36).slice(2, 10)}`;
 
 const ADJ = ['Whispering', 'Hollow', 'Gilded', 'Drowned', 'Restless', 'Crooked', 'Sleeping', 'Burning', 'Unquiet', 'Moonlit', 'Thorned', 'Forgotten', 'Hungry', 'Pale', 'Wandering', 'Sundered'];
-const CREATURES = [
-  'a one-eyed crow', 'a fox with silver-tipped ears', 'a pilgrim who casts no shadow', 'a brass automaton missing one arm',
-  'a child carrying a lantern that burns green', 'a knight whose armor is full of seawater', 'a talking stag',
-  'a peddler with seven rings on six fingers', 'a blind cartographer', 'a hedge-witch with a kettle that sings',
-  'a fleeing scribe', 'a pair of quarrelling ghosts', "a man with a map tattooed on his head", "a goat wearing a bishop's stole",
+
+interface Creature {
+  text: string;
+  /** True when the creature is more than one person, like a pair of ghosts. */
+  plural?: boolean;
+}
+
+const CREATURES: Creature[] = [
+  { text: 'a one-eyed crow' }, { text: 'a fox with silver-tipped ears' }, { text: 'a pilgrim who casts no shadow' }, { text: 'a brass automaton missing one arm' },
+  { text: 'a child carrying a lantern that burns green' }, { text: 'a knight whose armor is full of seawater' }, { text: 'a talking stag' },
+  { text: 'a peddler with seven rings on six fingers' }, { text: 'a blind cartographer' }, { text: 'a hedge-witch with a kettle that sings' },
+  { text: 'a fleeing scribe' }, { text: 'a pair of quarrelling ghosts', plural: true }, { text: 'a man with a map tattooed on his head' }, { text: "a goat wearing a bishop's stole" },
 ];
+
+/** Words and verb forms that agree with a singular or a plural creature. */
+function terms(c: Creature) {
+  const plural = !!c.plural;
+  return {
+    plural,
+    it: plural ? 'they' : 'it',
+    its: plural ? 'their' : 'its',
+    is: plural ? 'are' : 'is',
+    I: plural ? 'We' : 'I',
+    Iam: plural ? 'We are' : 'I am',
+    mine: plural ? 'ours' : 'mine',
+    palm: plural ? 'palms' : 'palm',
+    v: (singular: string, pluralForm = `${singular}s`) => (plural ? pluralForm : singular),
+  };
+}
 
 const OBJECTS = [
   { noun: 'an iron chest with no keyhole', short: 'chest', icon: 'gem', where: 'half-buried at the foot of a leaning waymarker' },
@@ -90,6 +113,7 @@ function watchedPrize(ctx: EventCtx, rng: () => number): GameEvent {
   const adj = pick(rng, ADJ);
   const obj = pick(rng, OBJECTS);
   const watcher = pick(rng, CREATURES);
+  const w = terms(watcher);
   const item = ITEMS[s.itemId].name;
   const d = ctx.tile.danger;
   const dcI = s.dc + Math.floor(rng() * 2);
@@ -103,7 +127,7 @@ function watchedPrize(ctx: EventCtx, rng: () => number): GameEvent {
     icon: obj.icon,
     body: [
       `Near ${ctx.tile.name}, you find ${obj.noun}, ${obj.where}.`,
-      `${cap(watcher)} keeps its distance and watches. It does not seem to want the ${obj.short} — it wants to see what you will do with it.`,
+      `${cap(watcher.text)} ${w.v('keeps', 'keep')} ${w.its} distance and ${w.v('watches', 'watch')}. ${cap(w.it)} ${w.v('does', 'do')} not seem to want the ${obj.short} — ${w.it} ${w.v('wants', 'want')} to see what you will do with it.`,
     ],
     choices: [
       {
@@ -111,26 +135,26 @@ function watchedPrize(ctx: EventCtx, rng: () => number): GameEvent {
         label: `Study the signs around it (Intellect DC ${dcI})`,
         hint: 'A careful mind may see what the watcher is really guarding.',
         check: { stat: 'intellect', dc: dcI },
-        success: { text: `You trace the old marks and answer the ward's riddle. Inside you find ${gold} gold and ${item}. When you look up, ${watcher} is gone.`, tone: 'good', gold, item: s.itemId, xp: s.xp },
+        success: { text: `You trace the old marks and answer the ward's riddle. Inside you find ${gold} gold and ${item}. When you look up, ${watcher.text} ${w.is} gone.`, tone: 'good', gold, item: s.itemId, xp: s.xp },
         failure: { text: `The ward snaps at your mind like a wasp. By the time your eyes clear, the ${obj.short} is gone.`, tone: 'bad', hp: -(3 + d * 2) },
       },
       {
         id: 'parley',
         label: `Speak with the watcher (Presence DC ${dcP})`,
-        hint: 'It may be guarding the prize, or waiting for someone worthy.',
+        hint: `${cap(w.it)} may be guarding the prize, or waiting for someone worthy.`,
         check: { stat: 'presence', dc: dcP },
-        success: { text: `You keep your hands open and your voice low. ${cap(watcher)} listens, then nudges the ${obj.short} toward you and steps out of sight. Inside: ${item} and ${Math.floor(gold / 2)} gold.`, tone: 'good', item: s.itemId, gold: Math.floor(gold / 2), xp: s.xp, blessings: 1 },
-        failure: { text: `Your words come out wrong. ${cap(watcher)} answers with a sound like breaking wood — and others answer from the treeline.`, tone: 'bad', battle: eventBattle(ctx, rng, 'The Watcher\'s Kin', 'It called, and the country answered.', s.gold) },
+        success: { text: `You keep your hands open and your voice low. ${cap(watcher.text)} ${w.v('listens', 'listen')}, then ${w.v('nudges', 'nudge')} the ${obj.short} toward you and ${w.v('steps', 'step')} out of sight. Inside: ${item} and ${Math.floor(gold / 2)} gold.`, tone: 'good', item: s.itemId, gold: Math.floor(gold / 2), xp: s.xp, blessings: 1 },
+        failure: { text: `Your words come out wrong. ${cap(watcher.text)} ${w.v('answers', 'answer')} with a sound like breaking wood — and others answer from the treeline.`, tone: 'bad', battle: eventBattle(ctx, rng, 'The Watcher\'s Kin', `${cap(w.it)} called, and the country answered.`, s.gold) },
       },
       {
         id: 'snatch',
         label: `Snatch it and run (Agility DC ${dcA})`,
         hint: 'Simple. Fast. Possibly stupid.',
         check: { stat: 'agility', dc: dcA },
-        success: { text: `You are three paces away before the watcher understands. Behind you, something shrieks. You do not look back. Later, you count ${gold} gold and ${item}.`, tone: 'good', item: s.itemId, gold, xp: Math.floor(s.xp * 0.7) },
-        failure: { text: `Your fingers close on the ${obj.short} a heartbeat too late. The watcher's cry brings its kin.`, tone: 'bad', battle: eventBattle(ctx, rng, 'The Watcher\'s Kin', 'You should have asked first.', s.gold) },
+        success: { text: `You are three paces away before ${w.it} ${w.v('understands', 'understand')}. Behind you, something shrieks. You do not look back. Later, you count ${gold} gold and ${item}.`, tone: 'good', item: s.itemId, gold, xp: Math.floor(s.xp * 0.7) },
+        failure: { text: `Your fingers close on the ${obj.short} a heartbeat too late. ${cap(watcher.text)} ${w.v('calls', 'call')}, and ${w.its} kin answer.`, tone: 'bad', battle: eventBattle(ctx, rng, 'The Watcher\'s Kin', 'You should have asked first.', s.gold) },
       },
-      leaveChoice(`You leave the ${obj.short} where it lies. The watcher keeps watching until you are out of sight.`),
+      leaveChoice(`You leave the ${obj.short} where it lies. ${cap(watcher.text)} ${w.v('keeps', 'keep')} watching until you are out of sight.`),
     ],
     source: ctx.source,
     tileId: ctx.tile.id,
@@ -144,6 +168,7 @@ function lostThing(ctx: EventCtx, rng: () => number): GameEvent {
   const s = scaleFor(ctx, rng);
   const adj = pick(rng, ADJ);
   const npc = pick(rng, CREATURES);
+  const n = terms(npc);
   const bauble = pick(rng, BAUBLES);
   const item = ITEMS[s.itemId].name;
   const d = ctx.tile.danger;
@@ -156,8 +181,8 @@ function lostThing(ctx: EventCtx, rng: () => number): GameEvent {
     kicker: 'A random encounter',
     icon: 'scroll',
     body: [
-      `${cap(npc)} flags you down near ${ctx.tile.name}, wringing its hands.`,
-      `"I have lost ${bauble}," it says. "Somewhere out there. I cannot look alone. Please."`,
+      `${cap(npc.text)} ${n.v('flags', 'flag')} you down near ${ctx.tile.name}, wringing ${n.its} hands.`,
+      `"${n.I} have lost ${bauble}," ${n.it} ${n.v('says', 'say')}. "Somewhere out there. ${n.I} cannot look alone. Please."`,
     ],
     choices: [
       {
@@ -165,7 +190,7 @@ function lostThing(ctx: EventCtx, rng: () => number): GameEvent {
         label: `Read the trail (Wisdom DC ${dcW})`,
         hint: 'Patience and soft feet.',
         check: { stat: 'wisdom', dc: dcW },
-        success: { text: `You follow bent grass and a thread of blue wool to a hollow stump. Inside: ${bauble}. ${cap(npc)} weeps with relief and presses ${s.gold} gold and ${item} into your hands.`, tone: 'good', gold: s.gold, item: s.itemId, xp: s.xp },
+        success: { text: `You follow bent grass and a thread of blue wool to a hollow stump. Inside: ${bauble}. ${cap(npc.text)} ${n.v('weeps', 'weep')} with relief and ${n.v('presses', 'press')} ${s.gold} gold and ${item} into your hands.`, tone: 'good', gold: s.gold, item: s.itemId, xp: s.xp },
         failure: { text: `The trail frays at a stream. You search until your feet ache and find only an old boot. When you return, your acquaintance is gone.`, tone: 'neutral' },
       },
       {
@@ -173,7 +198,7 @@ function lostThing(ctx: EventCtx, rng: () => number): GameEvent {
         label: `Reason out where it went (Intellect DC ${dcI})`,
         hint: 'Think like a thief, or like the wind.',
         check: { stat: 'intellect', dc: dcI },
-        success: { text: `You think like a thief, not a searcher, and find ${bauble} beneath a magpie's nest along with ${s.gold} gold. ${cap(npc)} is so pleased it adds ${item} to your reward.`, tone: 'good', gold: s.gold, item: s.itemId, xp: s.xp },
+        success: { text: `You think like a thief, not a searcher, and find ${bauble} beneath a magpie's nest along with ${s.gold} gold. ${cap(npc.text)} ${n.is} so pleased ${n.it} ${n.v('adds', 'add')} ${item} to your reward.`, tone: 'good', gold: s.gold, item: s.itemId, xp: s.xp },
         failure: { text: `You turn over every likely stone. A bank gives way under your hand and you bark your knuckles on rock. No bauble.`, tone: 'bad', hp: -(2 + d) },
       },
       {
@@ -182,7 +207,7 @@ function lostThing(ctx: EventCtx, rng: () => number): GameEvent {
         hint: 'Someone saw something.',
         check: { stat: 'presence', dc: dcP },
         success: { text: `A woodcutter remembers a magpie flying toward the old milestone. You find ${bauble} beneath it, along with ${s.gold} gold and a dropped ${item}.`, tone: 'good', gold: s.gold, item: s.itemId, xp: Math.floor(s.xp * 0.8) },
-        failure: { text: `Nobody has seen anything. ${cap(npc)}'s face falls, and it walks on alone.`, tone: 'neutral', xp: 4 },
+        failure: { text: `Nobody has seen anything. ${cap(npc.text)} ${n.v('sighs', 'sigh')}, ${n.v('turns', 'turn')}, and ${n.v('walks', 'walk')} on alone.`, tone: 'neutral', xp: 4 },
       },
       leaveChoice('You wish your acquaintance luck and keep to your own road.'),
     ],
@@ -247,6 +272,7 @@ function tollKeeper(ctx: EventCtx, rng: () => number): GameEvent {
   const s = scaleFor(ctx, rng);
   const adj = pick(rng, ADJ);
   const keeper = pick(rng, CREATURES);
+  const k = terms(keeper);
   const d = ctx.tile.danger;
   const price = 5 + d * 4 + Math.floor(rng() * 8);
   const dcP = s.dc + 1;
@@ -257,8 +283,8 @@ function tollKeeper(ctx: EventCtx, rng: () => number): GameEvent {
     kicker: 'A random encounter',
     icon: 'coin',
     body: [
-      `${cap(keeper)} blocks the road near ${ctx.tile.name} and names a price of ${price} gold to pass.`,
-      `"The road is mine today," it says. "You may pay, argue, or bleed. I am easy either way."`,
+      `${cap(keeper.text)} ${k.v('blocks', 'block')} the road near ${ctx.tile.name} and ${k.v('names', 'name')} a price of ${price} gold to pass.`,
+      `"The road is ${k.mine} today," ${k.it} ${k.v('says', 'say')}. "You may pay, argue, or bleed. ${k.Iam} easy either way."`,
     ],
     choices: [
       {
@@ -268,24 +294,24 @@ function tollKeeper(ctx: EventCtx, rng: () => number): GameEvent {
         tone: 'safe',
         requirement: { gold: price },
         cost: { gold: price },
-        outcome: { text: `You count ${price} gold into its palm. It steps aside with a bow that is almost polite.`, tone: 'neutral', xp: 6 + d * 2 },
+        outcome: { text: `You count ${price} gold into ${k.its} ${k.palm}. ${cap(k.it)} ${k.v('steps', 'step')} aside with a bow that is almost polite.`, tone: 'neutral', xp: 6 + d * 2 },
       },
       {
         id: 'haggle',
         label: `Argue the price down (Presence DC ${dcP})`,
-        hint: 'It enjoys a good argument. Losing one, less so.',
+        hint: `${cap(k.it)} ${k.v('enjoys', 'enjoy')} a good argument. Losing one, less so.`,
         check: { stat: 'presence', dc: dcP },
-        success: { text: `You point out three flaws in its claim and two in its parentage. It laughs, delighted, and waves you through. It even tosses you ${Math.floor(price / 2)} gold "for the entertainment".`, tone: 'good', gold: Math.floor(price / 2), xp: s.xp },
-        failure: failLoss > 0 ? { text: `It listens politely, then takes ${failLoss} gold from your purse faster than you can close it. "A consultation fee," it says.`, tone: 'bad', gold: -failLoss, xp: 4 } : { text: `It listens politely, finds your purse empty, and lets you pass out of pity. Somehow that is worse.`, tone: 'neutral', xp: 4 },
+        success: { text: `You point out three flaws in ${k.its} claim and two in ${k.its} parentage. ${cap(k.it)} ${k.v('laughs', 'laugh')}, delighted, and ${k.v('waves', 'wave')} you through. ${cap(k.it)} even ${k.v('tosses', 'toss')} you ${Math.floor(price / 2)} gold "for the entertainment".`, tone: 'good', gold: Math.floor(price / 2), xp: s.xp },
+        failure: failLoss > 0 ? { text: `${cap(k.it)} ${k.v('listens', 'listen')} politely, then ${k.v('takes', 'take')} ${failLoss} gold from your purse faster than you can close it. "A consultation fee," ${k.it} ${k.v('says', 'say')}.`, tone: 'bad', gold: -failLoss, xp: 4 } : { text: `${cap(k.it)} ${k.v('listens', 'listen')} politely, ${k.v('finds', 'find')} your purse empty, and ${k.v('lets', 'let')} you pass out of pity. Somehow that is worse.`, tone: 'neutral', xp: 4 },
       },
       {
         id: 'fight',
         label: 'Refuse and draw steel',
         hint: 'The road is not really anyone\'s.',
         tone: 'danger',
-        outcome: { text: `"Then we do this the old way," it sighs. The road empties of birds.`, tone: 'danger', battle: eventBattle(ctx, rng, 'The Toll Keeper', 'It meant what it said.', price + 8 + d * 4, 10 + d * 3) },
+        outcome: { text: `"Then we do this the old way," ${k.it} ${k.v('sighs', 'sigh')}. The road empties of birds.`, tone: 'danger', battle: eventBattle(ctx, rng, k.plural ? 'The Toll Keepers' : 'The Toll Keeper', `${cap(k.it)} meant what ${k.it} said.`, price + 8 + d * 4, 10 + d * 3) },
       },
-      leaveChoice('You leave the road and rejoin it beyond the keeper. It watches you go with mild disappointment.'),
+      leaveChoice(`You leave the road and rejoin it beyond the keeper. ${cap(k.it)} ${k.v('watches', 'watch')} you go with mild disappointment.`),
     ],
     source: ctx.source,
     tileId: ctx.tile.id,
@@ -297,6 +323,7 @@ function wager(ctx: EventCtx, rng: () => number): GameEvent {
   const s = scaleFor(ctx, rng);
   const adj = pick(rng, ADJ);
   const gambler = pick(rng, CREATURES);
+  const g = terms(gambler);
   const d = ctx.tile.danger;
   const cost = 6 + d * 3;
   const dcP = s.dc + 1;
@@ -308,8 +335,8 @@ function wager(ctx: EventCtx, rng: () => number): GameEvent {
     kicker: 'A random encounter',
     icon: 'coin',
     body: [
-      `${cap(gambler)} sits beside a flat stone near ${ctx.tile.name}, passing three bone cups from hand to hand.`,
-      `"One round," it says. "Put up ${cost} gold. Find the bean, win double. Simple."`,
+      `${cap(gambler.text)} ${g.v('sits', 'sit')} beside a flat stone near ${ctx.tile.name}, passing three bone cups from hand to hand.`,
+      `"One round," ${g.it} ${g.v('says', 'say')}. "Put up ${cost} gold. Find the bean, win double. Simple."`,
     ],
     choices: [
       {
@@ -327,7 +354,7 @@ function wager(ctx: EventCtx, rng: () => number): GameEvent {
         label: `Watch the cups and keep your coin (Intellect DC ${dcI})`,
         hint: 'There is always a trick.',
         check: { stat: 'intellect', dc: dcI },
-        success: { text: `You spot it — the bean is stuck under the rim of the left cup the whole time. The gambler laughs and pays you ${Math.floor(s.gold / 2)} gold to keep quiet.`, tone: 'good', gold: Math.floor(s.gold / 2), xp: s.xp },
+        success: { text: `You spot it — the bean is stuck under the rim of the left cup the whole time. ${cap(gambler.text)} ${g.v('laughs', 'laugh')} and ${g.v('pays', 'pay')} you ${Math.floor(s.gold / 2)} gold to keep quiet.`, tone: 'good', gold: Math.floor(s.gold / 2), xp: s.xp },
         failure: { text: `The cups blur. You cannot say whether a trick happened at all, and you leave with your purse intact and your pride bruised.`, tone: 'neutral' },
       },
       {
@@ -336,7 +363,7 @@ function wager(ctx: EventCtx, rng: () => number): GameEvent {
         hint: 'Bold. Very bold.',
         check: { stat: 'agility', dc: dcA },
         success: { text: `You lift ${s.gold} gold while the cups are moving, and no one is the wiser. The game ends soon after, for some reason.`, tone: 'good', gold: s.gold, xp: Math.floor(s.xp * 0.6) },
-        failure: { text: `A hand closes on your wrist. "Cheat," the gambler says, almost gently. Then the game turns serious.`, tone: 'bad', battle: eventBattle(ctx, rng, 'The Cheat\'s Due', 'The house always collects.', s.gold) },
+        failure: { text: `A hand closes on your wrist. "Cheat," ${g.it} ${g.v('says', 'say')}, almost gently. Then the game turns serious.`, tone: 'bad', battle: eventBattle(ctx, rng, 'The Cheat\'s Due', 'The house always collects.', s.gold) },
       },
       leaveChoice('You leave the cups to their endless, tiny dance.'),
     ],
