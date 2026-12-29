@@ -1,0 +1,9 @@
+@import './styles/base.css';
+@import './styles/title.css';
+@import './styles/creation.css';
+@import './styles/game.css';
+@import './styles/town.css';
+@import './styles/modals.css';
+@import './styles/battle.css';
+@import './styles/battle-dock.css';
+@import './styles/responsive.css';
