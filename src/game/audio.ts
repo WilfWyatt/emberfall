@@ -16,22 +16,25 @@ export interface AudioSettings {
 const STORAGE_KEY = 'emberfall_audio_v1';
 const DEFAULT_SETTINGS: AudioSettings = { music: true, sfx: true, volume: 70, muted: false };
 
+// Relative to the page, so the game finds its sounds on any sub-path (for example GitHub Pages).
+const audioSrc = (file: string): string => `${import.meta.env.BASE_URL}audio/${file}`;
+
 const MUSIC_TRACKS: Record<'ambient' | 'battle', { src: string; gain: number }> = {
-  ambient: { src: '/audio/ambient.mp3', gain: 0.6 },
-  battle: { src: '/audio/battle.mp3', gain: 0.78 },
+  ambient: { src: audioSrc('ambient.mp3'), gain: 0.6 },
+  battle: { src: audioSrc('battle.mp3'), gain: 0.78 },
 };
 
 const SFX: Record<SfxName, { src: string; gain: number }> = {
-  click: { src: '/audio/click.mp3', gain: 0.55 },
-  hit: { src: '/audio/hit.mp3', gain: 0.8 },
-  hurt: { src: '/audio/hurt.mp3', gain: 0.85 },
-  crit: { src: '/audio/crit.mp3', gain: 0.9 },
-  miss: { src: '/audio/miss.mp3', gain: 0.6 },
-  heal: { src: '/audio/heal.mp3', gain: 0.7 },
-  coin: { src: '/audio/coin.mp3', gain: 0.65 },
-  deny: { src: '/audio/deny.mp3', gain: 0.55 },
-  victory: { src: '/audio/victory.mp3', gain: 0.8 },
-  defeat: { src: '/audio/defeat.mp3', gain: 0.8 },
+  click: { src: audioSrc('click.mp3'), gain: 0.55 },
+  hit: { src: audioSrc('hit.mp3'), gain: 0.8 },
+  hurt: { src: audioSrc('hurt.mp3'), gain: 0.85 },
+  crit: { src: audioSrc('crit.mp3'), gain: 0.9 },
+  miss: { src: audioSrc('miss.mp3'), gain: 0.6 },
+  heal: { src: audioSrc('heal.mp3'), gain: 0.7 },
+  coin: { src: audioSrc('coin.mp3'), gain: 0.65 },
+  deny: { src: audioSrc('deny.mp3'), gain: 0.55 },
+  victory: { src: audioSrc('victory.mp3'), gain: 0.8 },
+  defeat: { src: audioSrc('defeat.mp3'), gain: 0.8 },
 };
 
 const TICK_MS = 40;

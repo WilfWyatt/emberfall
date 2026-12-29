@@ -1,11 +1,13 @@
 /* Emberfall service worker.
  * The Vite plugin in vite.config.ts copies this file to dist/sw.js and
  * fills in the build version and the precache list for each build.
+ * Every path here is relative, so it resolves against the worker's own
+ * location. The same file works at a domain root or on a sub-path.
  */
 const VERSION = '__VERSION__';
 const CACHE = `emberfall-${VERSION}`;
 const PRECACHE = __PRECACHE__;
-const SHELL = '/index.html';
+const SHELL = 'index.html';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -47,12 +49,12 @@ self.addEventListener('fetch', (event) => {
       fetch(request)
         .then(async (response) => {
           // A server error (for example 502 from a sleeping host) still counts as offline.
-          if (!response.ok) return (await match(SHELL)) || (await match('/')) || response;
+          if (!response.ok) return (await match(SHELL)) || response;
           const copy = response.clone();
           event.waitUntil(caches.open(CACHE).then((cache) => cache.put(SHELL, copy)));
           return response;
         })
-        .catch(async () => (await match(SHELL)) || (await match('/')) || Response.error()),
+        .catch(async () => (await match(SHELL)) || Response.error()),
     );
     return;
   }

@@ -1,29 +1,29 @@
 {
-  "id": "/",
+  "id": "./",
   "name": "Emberfall — Chronicles of the Sundered Realm",
   "short_name": "Emberfall",
   "description": "A deep fantasy text RPG with tactical d20 battles and a living world map.",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0b1114",
   "theme_color": "#0b1114",
   "categories": ["games", "entertainment"],
   "icons": [
     {
-      "src": "/icons/icon-192.png",
+      "src": "icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/icon-maskable-512.png",
+      "src": "icons/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

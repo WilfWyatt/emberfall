@@ -21,9 +21,10 @@ function offlineSupport(): Plugin {
       outDir = resolve(config.root, config.build.outDir);
     },
     closeBundle() {
+      // Relative paths keep the cache valid on any sub-path, such as GitHub Pages.
       const files = walk(outDir)
-        .map((file) => '/' + relative(outDir, file).split(sep).join('/'))
-        .filter((file) => file !== '/sw.js' && !file.endsWith('.map'));
+        .map((file) => relative(outDir, file).split(sep).join('/'))
+        .filter((file) => file !== 'sw.js' && !file.endsWith('.map'));
       const version = Date.now().toString(36);
       const template = readFileSync(fileURLToPath(new URL('./pwa/sw.js', import.meta.url)), 'utf8');
       const sw = template
@@ -35,6 +36,8 @@ function offlineSupport(): Plugin {
 }
 
 export default defineConfig({
+  // Relative base so the built game works at a domain root or on a sub-path like GitHub Pages.
+  base: './',
   plugins: [react(), offlineSupport()],
   server: { host: '0.0.0.0', port: 3000, allowedHosts: true },
   preview: { host: '0.0.0.0', port: 3000, allowedHosts: true },
