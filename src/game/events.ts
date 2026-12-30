@@ -342,7 +342,125 @@ const campFireWatcher: EventTemplate = {
   },
 };
 
-const TEMPLATES: EventTemplate[] = [brokenCart, bridgeKeeper, waysideShrine, alchemistsMule, wolfPack, deserterFire, hollowTree, gamblersFire, campFireWatcher];
+const fallenOak: EventTemplate = {
+  id: 'fallen_oak',
+  weight: 7,
+  contexts: ['road'],
+  biomes: ['plains', 'meadow', 'forest', 'pine', 'hills'],
+  build: (ctx) => {
+    const dg = d(ctx);
+    const dc = 12 + Math.floor(dg * 0.6);
+    return {
+      id: evId(), title: 'The Fallen Oak', kicker: 'Roadside encounter', icon: 'tree', source: ctx.source, tileId: ctx.tile.id,
+      body: [
+        'A storm-broken oak lies across the road, its crown in the ditch and its trunk at the height of your chest. Beneath the far end, a woodcutter\'s cart is caught like a moth under a boot.',
+        '"I have been pushing since dawn," the woodcutter says. "If you can lift it, I can pull her clear."',
+      ],
+      choices: [
+        {
+          id: 'lift', label: 'Lift the trunk clear', hint: 'It is oak. You have done harder things.', tone: 'safe',
+          requirement: { stat: 'might', min: 13 },
+          outcome: { text: `You find the balance point, set your shoulder under the trunk, and stand it up. The woodcutter hauls his cart free and presses ${10 + dg * 3} gold and a spare ration into your hands. "I will tell the whole road about you," he says.`, tone: 'good', gold: 10 + dg * 3, rations: 1, xp: 14 + dg * 4 },
+        },
+        {
+          id: 'chop', label: `Hack through the smaller limbs (Might DC ${dc})`, hint: 'If the trunk will not move, make it smaller.', check: { stat: 'might', dc },
+          success: { text: `You cut the crown away branch by branch. The oak settles with a groan, the woodcutter pulls his cart through the gap, and he tosses you ${6 + dg * 2} gold for the trouble.`, tone: 'good', gold: 6 + dg * 2, xp: 10 + dg * 3 },
+          failure: { text: 'The axe bites, the limb springs, and the whole crown rolls across your shin. By the time you drag yourself free, the woodcutter has already started walking for help.', tone: 'bad', hp: -(2 + dg), xp: 4 },
+        },
+        leave('You climb over the trunk and leave the woodcutter to his long argument with the oak.'),
+      ],
+    };
+  },
+};
+
+const oldWell: EventTemplate = {
+  id: 'old_well',
+  weight: 6,
+  contexts: ['road', 'search'],
+  build: (ctx) => {
+    const dg = d(ctx);
+    return {
+      id: evId(), title: 'The Old Well', kicker: 'Roadside encounter', icon: 'tonic', source: ctx.source, tileId: ctx.tile.id,
+      body: [
+        'A round stone well sits in a ring of flat stones beside the road, its wooden cover pushed half aside. The rope is gone, but the bucket is still hooked to the crank.',
+        'Words have been chiselled into the rim, worn soft by rain. Crows line the far wall and watch you without a sound.',
+      ],
+      choices: [
+        {
+          id: 'read', label: "Read the mason's warning", hint: 'Someone dug this well. Someone also wanted it left covered.', tone: 'safe',
+          requirement: { stat: 'wisdom', min: 13 },
+          outcome: { text: 'You trace the old letters: a seep upstream, and one clean spring behind the roots. You clear the roots, fill every skin, and drink deeply from the clean side. It tastes of rain.', tone: 'good', rations: 2, hpPercent: 0.2, xp: 14 + dg * 4 },
+        },
+        { id: 'draw', label: 'Draw a bucket and drink', hint: 'The crows are upset. It is probably nothing.', tone: 'safe', outcome: { text: 'You crank up a bucket and drink. The water is cold and tastes of iron and old leaves. You refill one skin and move on before your stomach decides how it feels.', tone: 'neutral', rations: 1, hp: -(2 + Math.floor(dg * 0.5)), xp: 5 } },
+        leave('You leave the well to the crows and drink from your own skins.'),
+      ],
+    };
+  },
+};
+
+const tollhouseBox: EventTemplate = {
+  id: 'tollhouse_box',
+  weight: 6,
+  contexts: ['search'],
+  build: (ctx) => {
+    const dg = d(ctx);
+    const dc = 12 + Math.floor(dg * 0.6);
+    const item = lootId(ctx);
+    const itemName = ITEMS[item].name;
+    return {
+      id: evId(), title: 'The Tollhouse Strongbox', kicker: 'Wilderness find', icon: 'coin', source: ctx.source, tileId: ctx.tile.id,
+      body: [
+        'Under a collapsed floor of the old tollhouse, half buried in silt, sits an iron strongbox. Its lock is set into the lid, and the keyhole is green with rust.',
+        'The hinges are still sound. Whoever locked it expected to come back.',
+      ],
+      choices: [
+        {
+          id: 'pick', label: 'Work the lock open', hint: 'Old iron has old habits.', tone: 'safe',
+          requirement: { stat: 'agility', min: 13 },
+          outcome: { text: `You tease the old tumbler with a bent nail and listen. It gives in with a soft click. Inside: ${12 + dg * 4} gold in toll coins, and a ${itemName} wrapped in oilcloth.`, tone: 'good', gold: 12 + dg * 4, item, xp: 14 + dg * 4 },
+        },
+        {
+          id: 'smash', label: `Break the lock with a stone (Might DC ${dc})`, hint: 'Iron rusts. A good stone does the rest.', check: { stat: 'might', dc },
+          success: { text: `You bring a paving stone down on the lock twice. It snaps, the lid springs, and ${6 + dg * 3} gold spills out along with a scattering of toll tokens.`, tone: 'good', gold: 6 + dg * 3, xp: 10 + dg * 3 },
+          failure: { text: 'The stone glances off and the whole strongbox tips into the silt. You fish it back out with a bruised hand, and the lock is still shut.', tone: 'bad', hp: -(2 + dg), xp: 2 },
+        },
+        leave('You leave the strongbox to the silt. It has kept its secret this long.'),
+      ],
+    };
+  },
+};
+
+const hermitRiddle: EventTemplate = {
+  id: 'hermit_riddle',
+  weight: 6,
+  contexts: ['road'],
+  build: (ctx) => {
+    const dg = d(ctx);
+    const dc = 13 + Math.floor(dg * 0.4);
+    return {
+      id: evId(), title: "The Hermit's Riddle", kicker: 'Roadside encounter', icon: 'sun', source: ctx.source, tileId: ctx.tile.id,
+      body: [
+        'An old man sits on a footbridge across a dry ditch, a walking stick across his knees. He does not move aside.',
+        '"One question before the bridge," he says. "I have no voice, but I tell the truth. I have no body, but the wind moves me. What am I?"',
+      ],
+      choices: [
+        {
+          id: 'solve', label: 'Answer the riddle', hint: 'He is not asking for a guess. He is asking if you listened.', tone: 'safe',
+          requirement: { stat: 'intellect', min: 13 },
+          outcome: { text: 'You answer without hurry: an echo. The hermit smiles, steps off the bridge, and presses a wrapped honey cake and a blessing on you. "Most people shout numbers," he says.', tone: 'mystic', rations: 1, blessings: 1, xp: 16 + dg * 4 },
+        },
+        {
+          id: 'talk', label: `Talk your way across (Presence DC ${dc})`, hint: 'A riddle is a door. Doors have hinges.', check: { stat: 'presence', dc },
+          success: { text: 'You do not answer the riddle. You tell him about the road behind you until he laughs and waves you across. "Wrong," he says, "but well said." He tosses you a coin.', tone: 'good', gold: 4 + dg * 2, xp: 12 + dg * 3 },
+          failure: { text: 'The hermit listens, sighs, and taps his stick on the planks. "An echo," he says. "You would have had it in time." He steps aside anyway, disappointed.', tone: 'neutral', xp: 4 },
+        },
+        leave('You step around the bridge and wade the dry ditch. The hermit watches you go without a word.'),
+      ],
+    };
+  },
+};
+
+const TEMPLATES: EventTemplate[] = [brokenCart, bridgeKeeper, waysideShrine, alchemistsMule, wolfPack, deserterFire, hollowTree, gamblersFire, campFireWatcher, fallenOak, oldWell, tollhouseBox, hermitRiddle];
 
 function pickTemplate(ctx: EventCtx): EventTemplate | null {
   const eligible = TEMPLATES.filter((t) => t.contexts.includes(ctx.source) && (!t.biomes || t.biomes.includes(ctx.tile.biome)));
