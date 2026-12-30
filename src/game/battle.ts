@@ -102,7 +102,7 @@ export function makePlayerCombatant(player: Player): Combatant {
     ac: d.ac,
     statuses: player.blessings > 0 ? [{ id: 'blessed', turns: 3 }] : [],
     alive: true,
-    stats: { ...player.stats },
+    stats: { ...d.stats },
     prof: d.prof,
     spellStat: d.spellStat,
     passives: { ...d.passives },
