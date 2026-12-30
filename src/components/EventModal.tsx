@@ -4,6 +4,7 @@ import Icon from './Icon';
 import { useDialogFocus } from './useDialogFocus';
 import { ANCESTRY_MAP, statMod, modStr } from '../game/data';
 import { ITEMS } from '../game/items';
+import { derivePlayer } from '../game/rules';
 import { STAT_NAMES } from '../game/types';
 import type { EventChoice } from '../game/types';
 import type { GameAction } from '../game/engine';
@@ -22,9 +23,10 @@ function itemCount(state: GameState, id: string): number {
 
 function choiceBlockReason(state: GameState, ch: EventChoice): string | null {
   const p = state.player;
+  const stats = derivePlayer(p).stats;
   const req = ch.requirement;
   if (req) {
-    if (req.stat !== undefined && req.min !== undefined && p.stats[req.stat] < req.min) return `Needs ${STAT_NAMES[req.stat]} ${req.min}`;
+    if (req.stat !== undefined && req.min !== undefined && stats[req.stat] < req.min) return `Needs ${STAT_NAMES[req.stat]} ${req.min}`;
     if (req.gold !== undefined && p.gold < req.gold) return `Needs ${req.gold} gold`;
     if (req.rations !== undefined && p.rations < req.rations) return `Needs ${req.rations} ration${req.rations > 1 ? 's' : ''}`;
     if (req.resource !== undefined && p.resource < req.resource) return `Needs ${req.resource} reserve`;
@@ -65,6 +67,7 @@ export default function EventModal({ state, dispatch }: Props) {
   if (!ev) return null;
   const p = state.player;
   const anc = ANCESTRY_MAP[p.ancestryId];
+  const effStats = derivePlayer(p).stats;
   const res = ev.result;
 
   return (
@@ -86,7 +89,7 @@ export default function EventModal({ state, dispatch }: Props) {
               {ev.choices.map((ch) => {
                 const reason = choiceBlockReason(state, ch);
                 const ToneIcon = TONE_ICONS[ch.tone ?? 'safe'];
-                const checkMod = ch.check ? statMod(p.stats[ch.check.stat]) + (anc.checkBonuses?.[ch.check.stat] ?? 0) : 0;
+                const checkMod = ch.check ? statMod(effStats[ch.check.stat]) + (anc.checkBonuses?.[ch.check.stat] ?? 0) : 0;
                 return (
                   <button
                     key={ch.id}

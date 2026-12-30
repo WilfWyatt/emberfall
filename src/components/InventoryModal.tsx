@@ -79,7 +79,7 @@ export default function InventoryModal({ state, dispatch, onClose }: Props) {
               <div className="inv-list">
                 {rows.map(({ row, item }) => {
                   const isEquip = item.kind === 'weapon' || item.kind === 'armor' || item.kind === 'trinket';
-                  const unmet = isEquip && (item.kind === 'weapon' || item.kind === 'armor') ? unmetRequirements(p.stats, item) : [];
+                  const unmet = isEquip && (item.kind === 'weapon' || item.kind === 'armor') ? unmetRequirements(d.stats, item) : [];
                   const usableOutside = item.kind === 'consumable' && item.usableOutsideBattle;
                   let usable = true;
                   if (item.kind === 'consumable') {

@@ -113,7 +113,7 @@ export default function CharacterModal({ state, dispatch, onClose }: Props) {
               </div>
               {[weapon, armor].filter(Boolean).map((it) => {
                 if (!it || (it.kind !== 'weapon' && it.kind !== 'armor')) return null;
-                const unmet = unmetRequirements(p.stats, it);
+                const unmet = unmetRequirements(d.stats, it);
                 return unmet.length ? <p key={it.id} className="req-warning">Note: {it.name} needs {unmet.join(', ')}.</p> : null;
               })}
             </section>

@@ -146,7 +146,7 @@ export default function TownModal({ state, dispatch, onClose }: Props) {
                           if (!item) return null;
                           const owned = count(id);
                           const equipped = Object.values(player.equipment).includes(id) && owned === 0;
-                          const unmet = item.kind === 'weapon' || item.kind === 'armor' ? unmetRequirements(player.stats, item) : [];
+                          const unmet = item.kind === 'weapon' || item.kind === 'armor' ? unmetRequirements(d.stats, item) : [];
                           return (
                             <div key={id} className="shop-row">
                               <span className="shop-icon"><Icon name={item.icon} size={20} /></span>

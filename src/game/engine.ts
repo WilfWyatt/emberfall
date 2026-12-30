@@ -909,8 +909,9 @@ function doEventChoose(state: GameState, choiceId: string) {
   const choice = ev.choices.find((c) => c.id === choiceId);
   if (!choice) return;
   const p = state.player;
+  const effStats = derivePlayer(p).stats;
   const req = choice.requirement;
-  if (req?.stat !== undefined && req.min !== undefined && p.stats[req.stat] < req.min) return notify(state, `You need ${STAT_NAMES[req.stat]} ${req.min} for that.`, 'bad');
+  if (req?.stat !== undefined && req.min !== undefined && effStats[req.stat] < req.min) return notify(state, `You need ${STAT_NAMES[req.stat]} ${req.min} for that.`, 'bad');
   if (req?.gold !== undefined && p.gold < req.gold) return notify(state, `You need ${req.gold} gold for that.`, 'bad');
   if (req?.rations !== undefined && p.rations < req.rations) return notify(state, 'You do not have enough rations for that.', 'bad');
   if (req?.resource !== undefined && p.resource < req.resource) return notify(state, 'You do not have enough reserve for that.', 'bad');
@@ -925,7 +926,7 @@ function doEventChoose(state: GameState, choiceId: string) {
   if (choice.check) {
     const anc = ANCESTRY_MAP[p.ancestryId];
     const stat = choice.check.stat;
-    const mod = statMod(p.stats[stat]) + (anc.checkBonuses?.[stat] ?? 0);
+    const mod = statMod(effStats[stat]) + (anc.checkBonuses?.[stat] ?? 0);
     const roll = rollDie(20);
     const success = roll + mod >= choice.check.dc;
     checkInfo = { stat, roll, mod, dc: choice.check.dc, success };
@@ -1005,7 +1006,7 @@ function doEquipItem(state: GameState, itemId: string) {
   const item = ITEMS[itemId];
   if (!item || (item.kind !== 'weapon' && item.kind !== 'armor' && item.kind !== 'trinket')) return notify(state, 'That cannot be equipped.', 'bad');
   if (itemCount(state, itemId) < 1) return notify(state, 'You do not have that item.', 'bad');
-  const unmet = unmetRequirements(state.player.stats, item);
+  const unmet = unmetRequirements(derivePlayer(state.player).stats, item);
   if (unmet.length) return notify(state, `Requires ${unmet.join(', ')}.`, 'bad');
   const slot = item.kind;
   const p = state.player;
@@ -1076,6 +1077,12 @@ function doMainTalk(state: GameState) {
   notify(state, `The Sundered Crown: two shards, two keepers. ${spireName} and ${throneName} are marked on your map.`, 'good');
 }
 
+function clampVitals(player: Player) {
+  const d = derivePlayer(player);
+  player.hp = Math.max(1, Math.min(player.hp, d.maxHp));
+  player.resource = Math.max(0, Math.min(player.resource, d.maxResource));
+}
+
 function doRecruitCompanion(state: GameState, companionId: string) {
   const blocked = blockReason(state);
   if (blocked) return notify(state, blocked, 'bad');
@@ -1087,6 +1094,7 @@ function doRecruitCompanion(state: GameState, companionId: string) {
   if (state.player.gold < def.cost) return notify(state, `You need ${def.cost} gold to recruit ${def.name}.`, 'bad');
   state.player.gold -= def.cost;
   state.player.companionId = def.id;
+  clampVitals(state.player);
   addJournal(state, `${def.name} joins your road.`, 'story');
   notify(state, `${def.name} joins you.`, 'good');
 }
@@ -1097,6 +1105,7 @@ function doDismissCompanion(state: GameState) {
   const def = companionById(state.player.companionId);
   if (!def) return notify(state, 'You travel alone.', 'info');
   state.player.companionId = null;
+  clampVitals(state.player);
   addJournal(state, `${def.name} parts ways with you.`, 'story');
   notify(state, `${def.name} leaves your company.`, 'info');
 }
