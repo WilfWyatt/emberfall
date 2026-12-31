@@ -327,8 +327,10 @@ function applyOutcome(state: GameState, outcome: EventOutcome, event: GameEvent)
     effects.push(`+${ITEMS[outcome.item]?.name ?? outcome.item}${qty > 1 ? ` ×${qty}` : ''}`);
   }
   if (outcome.xp) {
-    grantXp(state, outcome.xp);
-    effects.push(`+${outcome.xp} XP`);
+    const xpPct = companionById(player.companionId)?.eventXpPct ?? 0;
+    const xpGain = Math.round(outcome.xp * (1 + xpPct / 100));
+    grantXp(state, xpGain);
+    effects.push(`+${xpGain} XP`);
     if (state.pendingLevelUps > 0) effects.push('Level up!');
   }
   if (outcome.sanctuary) {
@@ -585,7 +587,8 @@ function doTravel(state: GameState, tileId: number) {
     addJournal(state, `You reach ${target.name}. ${target.site.name} lies nearby, unexplored.`, 'travel');
   }
   const w = weatherDef(state.weather);
-  const chance = Math.min(0.62, 0.14 + steps * 0.025 + w.encounterBonus + target.danger * 0.012);
+  const roadMod = companionById(state.player.companionId)?.roadEncounterMod ?? 0;
+  const chance = Math.min(0.62, Math.max(0, 0.14 + steps * 0.025 + w.encounterBonus + target.danger * 0.012 + roadMod));
   if (Math.random() < chance) {
     openEvent(state, buildRoadEvent(makeCtx(state, 'road')));
   }
@@ -693,7 +696,8 @@ function doCamp(state: GameState) {
   state.autoTravel = false;
   const at = state.world.tiles[state.tileId].name;
   addJournal(state, `You make camp near ${at}, eat one ration, and wake restored.`, 'travel');
-  if (Math.random() < 0.32) {
+  const campEventChance = 0.32 * (companionById(state.player.companionId)?.campEventMod ?? 1);
+  if (Math.random() < campEventChance) {
     openEvent(state, buildCampEvent(makeCtx(state, 'camp')));
   } else {
     notify(state, 'You make camp, eat a ration, and wake fully restored.', 'good');
@@ -876,7 +880,8 @@ function doRecoverRelic(state: GameState, questId: string) {
   addTime(state, 2);
   state.autoTravel = false;
   const tile = state.world.tiles[state.tileId];
-  if (Math.random() < 0.45) {
+  const ambushChance = 0.45 * (companionById(state.player.companionId)?.ambushMod ?? 1);
+  if (Math.random() < ambushChance) {
     const spawns = buildEncounter(tile.danger, tile.biome, Math.random, 'standard');
     startBattle(state, {
       name: `Ambush at ${q.targetName}`,

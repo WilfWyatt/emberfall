@@ -322,6 +322,7 @@ export default function TownModal({ state, dispatch, onClose }: Props) {
                       </div>
                       <p className="companion-line">“{current.line}”</p>
                       <p className="companion-bonus">Grants: {Object.entries(current.statBonuses).map(([k, v]) => `+${v} ${k.charAt(0).toUpperCase() + k.slice(1)}`).join(', ')}.</p>
+                      <p className="companion-bonus">Perk: {current.perk}</p>
                       <button className="btn btn-secondary" onClick={() => dispatch({ type: 'DISMISS_COMPANION' })}>Part Ways</button>
                     </div>
                   );
@@ -334,6 +335,7 @@ export default function TownModal({ state, dispatch, onClose }: Props) {
                         <h4>{c.name}</h4>
                         <p>{c.description}</p>
                         <p className="companion-bonus">Grants: {Object.entries(c.statBonuses).map(([k, v]) => `+${v} ${k.charAt(0).toUpperCase() + k.slice(1)}`).join(', ')}.</p>
+                        <p className="companion-bonus">Perk: {c.perk}</p>
                         <div className="companion-foot">
                           <span className="shop-price">{c.cost} gold</span>
                           <button className="btn btn-primary btn-sm" disabled={gold < c.cost} onClick={() => dispatch({ type: 'RECRUIT_COMPANION', companionId: c.id })}>

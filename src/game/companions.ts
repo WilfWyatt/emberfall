@@ -10,6 +10,16 @@ export interface CompanionDef {
   statBonuses: Partial<Record<StatKey, number>>;
   /** Short flavor line shown in towns. */
   line: string;
+  /** Short text for the perk this companion grants besides the stat bonuses. */
+  perk: string;
+  /** Added to the road encounter chance. Negative numbers make encounters rarer. */
+  roadEncounterMod?: number;
+  /** Extra XP from event outcomes, in percent. */
+  eventXpPct?: number;
+  /** Multiplier on the chance of a camp event. */
+  campEventMod?: number;
+  /** Multiplier on the chance of an ambush battle. */
+  ambushMod?: number;
 }
 
 export const COMPANIONS: CompanionDef[] = [
@@ -21,6 +31,8 @@ export const COMPANIONS: CompanionDef[] = [
     cost: 80,
     statBonuses: { might: 1, vitality: 1 },
     line: 'Tamsin sharpens her blade and says nothing. Her presence is enough.',
+    perk: 'Keeps watch: ambushes are half as likely.',
+    ambushMod: 0.5,
   },
   {
     id: 'lira',
@@ -30,6 +42,8 @@ export const COMPANIONS: CompanionDef[] = [
     cost: 80,
     statBonuses: { vitality: 1, wisdom: 1 },
     line: 'Lira hums as she sorts her pouches. She has a remedy for most things.',
+    perk: 'Tends the camp: camp events are half as likely.',
+    campEventMod: 0.5,
   },
   {
     id: 'kael',
@@ -39,6 +53,8 @@ export const COMPANIONS: CompanionDef[] = [
     cost: 80,
     statBonuses: { agility: 1, wisdom: 1 },
     line: 'Kael points out a track you would have missed.',
+    perk: 'Reads the land: road encounters are less likely.',
+    roadEncounterMod: -0.08,
   },
   {
     id: 'oren',
@@ -48,6 +64,8 @@ export const COMPANIONS: CompanionDef[] = [
     cost: 80,
     statBonuses: { intellect: 1, presence: 1 },
     line: 'Oren marks another ruin on his map and smiles.',
+    perk: 'Shares old lore: event XP is 25% higher.',
+    eventXpPct: 25,
   },
 ];
 
