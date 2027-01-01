@@ -6,6 +6,7 @@ import { useDialogFocus } from './useDialogFocus';
 import { useAudioSettings } from '../game/audio';
 import { encodeSaveCode } from '../game/backup';
 import { WAYSTONE_TRAVEL_HOURS } from '../game/engine';
+import { COMPANION_GOLD_SHARE_PCT } from '../game/companions';
 import { TEXT_SIZE_OPTIONS, applyTextSize, loadTextSize, saveTextSize, type TextSize } from '../game/prefs';
 import type { GameState } from '../game/types';
 
@@ -98,7 +99,7 @@ export default function MenuModal({ state, onClose, onExit, onDelete, onRestored
               <div><span><Icon name="eye" size={15} /> Search</span><p>Search your current area for events, loot, or a site to explore. Unexplored lairs, ruins and shrines are entered the same way.</p></div>
               <div><span><Icon name="camp" size={15} /> Camp</span><p>Spend 1 ration and 8 hours to restore all HP and reserve. Sometimes the night has other plans.</p></div>
               <div><span><Swords size={15} /> Battles</span><p>You get one action and one bonus action each turn. Read each foe's “Next” intent, pick a target, and watch status effects. Guard forces disadvantage on attacks against you.</p></div>
-              <div><span><Icon name="town" size={15} /> Towns</span><p>Rest at the inn, buy and sell at the market, pray or seek healing at the temple, and take jobs from the rumor board. Arriving makes a town your new sanctuary.</p></div>
+              <div><span><Icon name="town" size={15} /> Towns</span><p>Rest at the inn, buy and sell at the market, pray or seek healing at the temple, and take jobs from the rumor board. Arriving makes a town your new sanctuary. Hire companions from the Companion tab. A hired companion can be called back in any town for free, and takes {COMPANION_GOLD_SHARE_PCT}% of the gold you earn from battles, events, and jobs while traveling with you.</p></div>
               <div><span><Icon name="crown" size={15} /> Main Quest</span><p>Ask Steward Marda Thorne in Hearthglen about the Sundered Crown. Follow the crown mark on your map, defeat the Ashen Hierophant at The Ashen Spire, then face the Hollow King at The Hollow Throne. Win the final fight to reforge the crown. After that, the epilogue begins: silence the echoes at both story sites and take Marda Thorne's three Crown's Hunts from the Hearthglen board to earn the Reforged Crown.</p></div>
               <div><span><Icon name="heart" size={15} /> Falling</span><p>Defeat is not the end. You wake at your sanctuary, losing 20% of your gold and a day of time. You never lose items or levels.</p></div>
               <div><span><Keyboard size={15} /> Keys</span><p>Press <kbd>C</kbd> for your character sheet, <kbd>I</kbd> for your pack, or <kbd>J</kbd> for your journal. Press the same key again, or Esc, to close it.</p></div>

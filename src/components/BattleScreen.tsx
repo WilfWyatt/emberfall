@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Dispatch } from 'react';
-import { ArrowRight, Coins, Heart, Info, Shield, Skull, Sparkles, Swords, Target, X, Zap } from 'lucide-react';
+import { ArrowRight, Coins, Heart, Info, Shield, Skull, Sparkles, Swords, Target, Users, X, Zap } from 'lucide-react';
 import Icon from './Icon';
 import Toast from './Toast';
 import { ABILITIES, STATUSES } from '../game/data';
@@ -482,7 +482,10 @@ export default function BattleScreen({ state, dispatch }: Props) {
                 {rewards && (
                   <div className="result-rewards">
                     <div className="reward-line"><span><Swords size={15} /> Experience</span><strong>+{rewards.xp} XP</strong></div>
-                    <div className="reward-line"><span><Coins size={15} /> Gold</span><strong>+{rewards.gold}</strong></div>
+                    <div className="reward-line"><span><Coins size={15} /> Gold</span><strong>+{rewards.gold + (rewards.companionCut ?? 0)}</strong></div>
+                    {rewards.companionCut ? (
+                      <div className="reward-line"><span><Users size={15} /> {rewards.companionName ?? 'Companion'} takes</span><strong>{rewards.companionCut} gold</strong></div>
+                    ) : null}
                     {rewards.items.length > 0 && (
                       <div className="reward-items">
                         <span className="reward-label">Spoils</span>

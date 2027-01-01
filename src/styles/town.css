@@ -280,6 +280,7 @@
 
 /* ─── Companion pane ──────────────────────────────────────────────────────── */
 .companion-pane { display: flex; flex-direction: column; gap: 12px; }
+.companion-note { margin: 0; padding: 8px 10px; font-size: 0.8rem; color: #c4bcad; background: rgba(255, 255, 255, 0.03); border-left: 2px solid #dcb974; border-radius: 6px; line-height: 1.4; }
 .companion-card, .companion-offer {
   background: rgba(246, 207, 122, 0.06);
   border: 1px solid rgba(246, 207, 122, 0.28);

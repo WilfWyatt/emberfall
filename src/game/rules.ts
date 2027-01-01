@@ -171,6 +171,7 @@ export function newPlayer(opts: {
     inventory: inv,
     boons: [],
     companionId: null,
+    hiredCompanions: [],
   };
   const d = derivePlayer(player);
   player.hp = d.maxHp;

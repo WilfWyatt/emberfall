@@ -34,7 +34,7 @@ import {
   type PlayerAction,
 } from './battle';
 import { BIOME_INFO, advanceClock, findPath, generateWorld, getTile, weatherForDay, weatherDef } from './world';
-import { COMPANIONS, companionById } from './companions';
+import { COMPANIONS, COMPANION_GOLD_SHARE_PCT, companionById } from './companions';
 import { STAT_KEYS, STAT_NAMES } from './types';
 import type {
   BattleSetup,
@@ -227,6 +227,23 @@ function clearSiteByTile(state: GameState, tileId: number) {
   progressQuests(state, { siteTileId: tileId });
 }
 
+/** Split earned gold with the active companion. Returns what the player keeps and the cut. */
+function companionCut(state: GameState, amount: number): { kept: number; cut: number; by: string | null } {
+  const def = companionById(state.player.companionId);
+  if (!def || amount <= 0) return { kept: amount, cut: 0, by: null };
+  const cut = Math.round((amount * COMPANION_GOLD_SHARE_PCT) / 100);
+  if (cut <= 0) return { kept: amount, cut: 0, by: null };
+  return { kept: amount - cut, cut, by: def.name.split(' ')[0] };
+}
+
+/** Add earned gold to the purse, with the companion's share removed. */
+function earnGold(state: GameState, amount: number): { kept: number; cut: number; by: string | null } {
+  const pay = companionCut(state, amount);
+  state.player.gold += pay.kept;
+  state.stats.goldEarned += pay.kept;
+  return pay;
+}
+
 function claimQuest(state: GameState, questId: string) {
   const q = state.quests.find((x) => x.id === questId);
   if (!q) return;
@@ -245,12 +262,12 @@ function claimQuest(state: GameState, questId: string) {
     }
   }
   q.claimed = true;
-  state.player.gold += q.rewardGold;
-  state.stats.goldEarned += q.rewardGold;
+  const pay = earnGold(state, q.rewardGold);
   state.stats.questsCompleted += 1;
   if (q.rewardItem) addItem(state, q.rewardItem, 1);
-  addJournal(state, `Completed: ${q.title}. Earned ${q.rewardGold} gold${q.rewardItem ? ` and ${ITEMS[q.rewardItem].name}` : ''}.`, 'quest');
-  notify(state, `Reward claimed: +${q.rewardGold} gold, +${q.rewardXp} XP.`, 'good');
+  const shareText = pay.cut > 0 ? ` (${pay.by} takes ${pay.cut})` : '';
+  addJournal(state, `Completed: ${q.title}. Earned ${pay.kept} gold${shareText}${q.rewardItem ? ` and ${ITEMS[q.rewardItem].name}` : ''}.`, 'quest');
+  notify(state, `Reward claimed: +${pay.kept} gold${shareText}, +${q.rewardXp} XP.`, 'good');
   grantXp(state, q.rewardXp);
   settleLevelUps(state);
 }
@@ -289,8 +306,10 @@ function applyOutcome(state: GameState, outcome: EventOutcome, event: GameEvent)
     player.gold = Math.max(0, player.gold + outcome.gold);
     const delta = player.gold - before;
     if (delta > 0) {
-      state.stats.goldEarned += delta;
-      effects.push(`+${delta} gold`);
+      const pay = companionCut(state, delta);
+      player.gold -= pay.cut;
+      state.stats.goldEarned += pay.kept;
+      effects.push(pay.cut > 0 ? `+${pay.kept} gold (${pay.by} takes ${pay.cut})` : `+${delta} gold`);
     } else if (delta < 0) effects.push(`${delta} gold`);
   }
   if (outcome.hp) {
@@ -406,8 +425,12 @@ function handleBattleResolution(state: GameState) {
     b.rewardsApplied = true;
     syncBattleToPlayer(state);
     const rw = b.rewards ?? { xp: 0, gold: 0, items: [] };
-    state.player.gold += rw.gold;
-    state.stats.goldEarned += rw.gold;
+    const pay = earnGold(state, rw.gold);
+    if (pay.cut > 0) {
+      rw.gold = pay.kept;
+      rw.companionCut = pay.cut;
+      if (pay.by) rw.companionName = pay.by;
+    }
     for (const it of rw.items) addItem(state, it.id, it.qty);
     if (rw.xp > 0) grantXp(state, rw.xp);
     state.stats.battlesWon += 1;
@@ -421,7 +444,7 @@ function handleBattleResolution(state: GameState) {
       addJournal(state, `You recover the ${ITEMS[ctx.questItemOnWin]?.name ?? 'relic'}.`, 'quest');
     }
     const lootText = rw.items.length ? ` Loot: ${rw.items.map((i) => `${ITEMS[i.id]?.name ?? i.id}${i.qty > 1 ? ` ×${i.qty}` : ''}`).join(', ')}.` : '';
-    addJournal(state, `You win the fight at ${ctx.siteName ?? tile.name}. +${rw.xp} XP, +${rw.gold} gold.${lootText}`, 'battle');
+    addJournal(state, `You win the fight at ${ctx.siteName ?? tile.name}. +${rw.xp} XP, +${pay.kept} gold${pay.cut > 0 ? ` (${pay.by} takes ${pay.cut})` : ''}.${lootText}`, 'battle');
     if (ctx.mainQuest && state.mainQuest) {
       if (ctx.mainQuest === 'spire' && state.mainQuest.stage === 1) {
         state.mainQuest.stage = 2;
@@ -1096,12 +1119,17 @@ function doRecruitCompanion(state: GameState, companionId: string) {
   const def = COMPANIONS.find((c) => c.id === companionId);
   if (!def) return notify(state, 'That companion is not available.', 'bad');
   if (state.player.companionId) return notify(state, 'Dismiss your current companion first.', 'bad');
-  if (state.player.gold < def.cost) return notify(state, `You need ${def.cost} gold to recruit ${def.name}.`, 'bad');
-  state.player.gold -= def.cost;
+  const hired = state.player.hiredCompanions ?? (state.player.hiredCompanions = []);
+  const alreadyHired = hired.includes(def.id);
+  if (!alreadyHired && state.player.gold < def.cost) return notify(state, `You need ${def.cost} gold to recruit ${def.name}.`, 'bad');
+  if (!alreadyHired) {
+    state.player.gold -= def.cost;
+    hired.push(def.id);
+  }
   state.player.companionId = def.id;
   clampVitals(state.player);
-  addJournal(state, `${def.name} joins your road.`, 'story');
-  notify(state, `${def.name} joins you.`, 'good');
+  addJournal(state, alreadyHired ? `${def.name} rejoins your road.` : `${def.name} joins your road.`, 'story');
+  notify(state, alreadyHired ? `${def.name} rejoins you. A hired companion travels with you again for free.` : `${def.name} joins you.`, 'good');
 }
 
 function doDismissCompanion(state: GameState) {
@@ -1132,10 +1160,11 @@ function doClaimEpilogue(state: GameState) {
   if (!info.complete) return notify(state, `The crown's vigil is not done yet. ${info.doneCount} of ${info.total} tasks are finished.`, 'bad');
   state.epilogue.crownClaimed = true;
   addItem(state, CROWN_REWARD_ITEM, 1);
-  state.player.gold += CROWN_REWARD_GOLD;
-  state.stats.goldEarned += CROWN_REWARD_GOLD;
-  addJournal(state, `The echoes are quiet and the hunts are done. Steward Marda Thorne sets the Reforged Crown in your hands: "Not to rule with. To remember what you held together." She pays ${CROWN_REWARD_GOLD} gold for the last of the notices.`, 'story');
-  notify(state, `The Reforged Crown is yours, with ${CROWN_REWARD_GOLD} gold. Equip it from your pack.`, 'good');
+  const pay = earnGold(state, CROWN_REWARD_GOLD);
+  const shareText = pay.cut > 0 ? ` (${pay.by} takes ${pay.cut})` : '';
+  const splitText = pay.cut > 0 ? `, and ${pay.cut} gold goes to ${pay.by}` : '';
+  addJournal(state, `The echoes are quiet and the hunts are done. Steward Marda Thorne sets the Reforged Crown in your hands: "Not to rule with. To remember what you held together." She pays ${pay.kept} gold${splitText} for the last of the notices.`, 'story');
+  notify(state, `The Reforged Crown is yours, with ${pay.kept} gold${shareText}. Equip it from your pack.`, 'good');
 }
 
 // ─── Reducer ─────────────────────────────────────────────────────────────────
@@ -1290,6 +1319,8 @@ function validBattle(b: unknown, tileCount: number): boolean {
   if (b.rewards !== null && b.rewards !== undefined) {
     if (!isRecord(b.rewards) || !isNum(b.rewards.xp) || !isNum(b.rewards.gold) || !Array.isArray(b.rewards.items)) return false;
     if (!b.rewards.items.every((it) => isRecord(it) && isStr(it.id) && own(ITEMS, it.id) && isNum(it.qty))) return false;
+    if (b.rewards.companionCut !== undefined && !isNum(b.rewards.companionCut)) return false;
+    if (b.rewards.companionName !== undefined && !isStr(b.rewards.companionName)) return false;
   }
   if (b.crits !== undefined && !isNum(b.crits)) return false;
   if (b.critsApplied !== undefined && !isNum(b.critsApplied)) return false;
@@ -1342,8 +1373,13 @@ function validPlayer(player: unknown): Player | null {
   if (!player.inventory.every((row) => isRecord(row) && isStr(row.id) && own(ITEMS, row.id) && isInt(row.qty, 1, 1_000_000))) return null;
   const cid = player.companionId;
   if (cid !== null && cid !== undefined && (!isStr(cid) || !COMPANIONS.some((c) => c.id === cid))) return null;
+  const rawHired = player.hiredCompanions;
+  if (rawHired !== undefined && (!Array.isArray(rawHired) || !rawHired.every((id) => isStr(id) && COMPANIONS.some((c) => c.id === id)))) return null;
   const normalized = player as unknown as Player;
   if (normalized.companionId === undefined) normalized.companionId = null;
+  const hired = Array.isArray(rawHired) ? [...new Set(rawHired as string[])] : [];
+  if (normalized.companionId && !hired.includes(normalized.companionId)) hired.push(normalized.companionId);
+  normalized.hiredCompanions = hired;
   return normalized;
 }
 

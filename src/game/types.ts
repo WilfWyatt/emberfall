@@ -296,6 +296,9 @@ export interface BattleRewards {
   items: { id: string; qty: number }[];
   goldLost?: number;
   retreatTo?: string;
+  /** Gold taken by the companion's share, when one travels with you. */
+  companionCut?: number;
+  companionName?: string;
 }
 
 export interface BattleSetup {
@@ -485,6 +488,8 @@ export interface Player {
   boons: string[];
   /** Recruited companion id, or null when traveling alone. */
   companionId: string | null;
+  /** Companions hired so far. They can be called back in any town for free. */
+  hiredCompanions: string[];
 }
 
 export interface DerivedStats {

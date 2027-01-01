@@ -5,7 +5,7 @@ import { useDialogFocus } from './useDialogFocus';
 import { CONSUMABLE_STOCK, ITEMS, RATION_PRICE, sellPrice } from '../game/items';
 import { derivePlayer, itemStatLine, unmetRequirements } from '../game/rules';
 import { getTownOffers, questLabel } from '../game/quests';
-import { COMPANIONS, companionById } from '../game/companions';
+import { COMPANIONS, COMPANION_GOLD_SHARE_PCT, companionById } from '../game/companions';
 import { innCost, templeCost, type GameAction } from '../game/engine';
 import type { GameState, ItemDef } from '../game/types';
 
@@ -308,6 +308,9 @@ export default function TownModal({ state, dispatch, onClose }: Props) {
 
           {tab === 'companion' && (
             <div className="companion-pane">
+              <p className="companion-note">
+                Hired companions stay on your list. Call one back in any town for free. While a companion travels with you, they take {COMPANION_GOLD_SHARE_PCT}% of the gold you earn from battles, events, and jobs.
+              </p>
               {(() => {
                 const current = companionById(player.companionId);
                 if (current) {
@@ -327,23 +330,38 @@ export default function TownModal({ state, dispatch, onClose }: Props) {
                     </div>
                   );
                 }
+                const hired = new Set(player.hiredCompanions ?? []);
                 return (
                   <div className="companion-grid">
-                    {COMPANIONS.map((c) => (
-                      <article key={c.id} className="companion-offer">
-                        <span className="companion-icon"><Icon name={c.icon} size={22} /></span>
-                        <h4>{c.name}</h4>
-                        <p>{c.description}</p>
-                        <p className="companion-bonus">Grants: {Object.entries(c.statBonuses).map(([k, v]) => `+${v} ${k.charAt(0).toUpperCase() + k.slice(1)}`).join(', ')}.</p>
-                        <p className="companion-bonus">Perk: {c.perk}</p>
-                        <div className="companion-foot">
-                          <span className="shop-price">{c.cost} gold</span>
-                          <button className="btn btn-primary btn-sm" disabled={gold < c.cost} onClick={() => dispatch({ type: 'RECRUIT_COMPANION', companionId: c.id })}>
-                            {gold < c.cost ? `Need ${c.cost} gold` : 'Recruit'}
-                          </button>
-                        </div>
-                      </article>
-                    ))}
+                    {COMPANIONS.map((c) => {
+                      const known = hired.has(c.id);
+                      return (
+                        <article key={c.id} className="companion-offer">
+                          <span className="companion-icon"><Icon name={c.icon} size={22} /></span>
+                          <h4>{c.name}</h4>
+                          <p>{c.description}</p>
+                          <p className="companion-bonus">Grants: {Object.entries(c.statBonuses).map(([k, v]) => `+${v} ${k.charAt(0).toUpperCase() + k.slice(1)}`).join(', ')}.</p>
+                          <p className="companion-bonus">Perk: {c.perk}</p>
+                          <div className="companion-foot">
+                            {known ? (
+                              <>
+                                <span className="shop-price">Hired · free</span>
+                                <button className="btn btn-primary btn-sm" onClick={() => dispatch({ type: 'RECRUIT_COMPANION', companionId: c.id })}>
+                                  Call Back
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <span className="shop-price">{c.cost} gold</span>
+                                <button className="btn btn-primary btn-sm" disabled={gold < c.cost} onClick={() => dispatch({ type: 'RECRUIT_COMPANION', companionId: c.id })}>
+                                  {gold < c.cost ? `Need ${c.cost} gold` : 'Recruit'}
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
                   </div>
                 );
               })()}

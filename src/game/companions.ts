@@ -22,6 +22,9 @@ export interface CompanionDef {
   ambushMod?: number;
 }
 
+/** Share of earned gold that a traveling companion takes, in percent. */
+export const COMPANION_GOLD_SHARE_PCT = 10;
+
 export const COMPANIONS: CompanionDef[] = [
   {
     id: 'tamsin',
