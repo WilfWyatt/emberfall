@@ -53,7 +53,7 @@ export const COMPANIONS: CompanionDef[] = [
     cost: 80,
     statBonuses: { agility: 1, wisdom: 1 },
     line: 'Kael points out a track you would have missed.',
-    perk: 'Reads the land: road encounters are less likely.',
+    perk: 'Reads the land: road encounters are 8% less likely.',
     roadEncounterMod: -0.08,
   },
   {
