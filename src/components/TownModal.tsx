@@ -3,7 +3,7 @@ import { BedDouble, Coins, ScrollText, ShoppingBag, Sun, Users, X } from 'lucide
 import Icon from './Icon';
 import { useDialogFocus } from './useDialogFocus';
 import { CONSUMABLE_STOCK, ITEMS, RATION_PRICE, sellPrice } from '../game/items';
-import { derivePlayer, itemStatLine, unmetRequirements } from '../game/rules';
+import { companionChanges, derivePlayer, itemStatLine, unmetRequirements } from '../game/rules';
 import { getTownOffers, questLabel } from '../game/quests';
 import { COMPANIONS, COMPANION_GOLD_SHARE_PCT, companionById } from '../game/companions';
 import { innCost, templeCost, type GameAction } from '../game/engine';
@@ -335,6 +335,7 @@ export default function TownModal({ state, dispatch, onClose }: Props) {
                   <div className="companion-grid">
                     {COMPANIONS.map((c) => {
                       const known = hired.has(c.id);
+                      const changes = companionChanges(player, c.id);
                       return (
                         <article key={c.id} className="companion-offer">
                           <span className="companion-icon"><Icon name={c.icon} size={22} /></span>
@@ -342,6 +343,14 @@ export default function TownModal({ state, dispatch, onClose }: Props) {
                           <p>{c.description}</p>
                           <p className="companion-bonus">Grants: {Object.entries(c.statBonuses).map(([k, v]) => `+${v} ${k.charAt(0).toUpperCase() + k.slice(1)}`).join(', ')}.</p>
                           <p className="companion-bonus">Perk: {c.perk}</p>
+                          {changes.length > 0 ? (
+                            <div className="companion-changes">
+                              <span className="companion-changes-title">On your sheet:</span>
+                              {changes.map((line) => <span key={line} className="companion-change">{line}</span>)}
+                            </div>
+                          ) : (
+                            <p className="companion-changes-empty">No change to your current rolls or numbers.</p>
+                          )}
                           <div className="companion-foot">
                             {known ? (
                               <>

@@ -301,5 +301,9 @@
 .companion-card p, .companion-offer p { margin: 0; font-size: 0.86rem; color: #b8b1a3; line-height: 1.4; }
 .companion-line { font-style: italic; color: #c4bcad; }
 .companion-bonus { font-size: 0.8rem; color: #dcb974; }
+.companion-changes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.companion-changes-title { font-size: 0.74rem; color: #a9a294; }
+.companion-change { font-size: 0.74rem; color: #a9e6b9; background: rgba(111, 207, 139, 0.1); border: 1px solid rgba(111, 207, 139, 0.32); border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
+.companion-changes-empty { font-size: 0.78rem; color: #a39c8e; font-style: italic; }
 .companion-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
 .companion-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }

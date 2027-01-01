@@ -5,12 +5,13 @@ import {
   DEFAULT_STATS,
   LEVEL_CAP,
   ORIGIN_MAP,
+  modStr,
   statMod,
   xpForNext,
 } from './data';
 import { ITEMS } from './items';
 import { companionById } from './companions';
-import { STAT_KEYS } from './types';
+import { STAT_KEYS, STAT_NAMES } from './types';
 import type { AncestryId, ArmorDef, BoonDef, ClassId, DerivedStats, ItemDef, PassiveBonuses, Player, StatKey, Stats, TrinketDef, WeaponDef } from './types';
 
 export const EMPTY_PASSIVES: PassiveBonuses = {
@@ -119,6 +120,34 @@ export function derivePlayer(player: Player): DerivedStats {
     passives,
     resistances,
   };
+}
+
+/**
+ * Lines that show what a companion changes on the character sheet.
+ * Compares your current numbers with your numbers while that companion travels with you.
+ * Returns an empty list when no number changes.
+ */
+export function companionChanges(player: Player, companionId: string): string[] {
+  const before = derivePlayer({ ...player, companionId: null });
+  const after = derivePlayer({ ...player, companionId });
+  const lines: string[] = [];
+  const diff = (label: string, a: number, b: number, signed = false) => {
+    if (a === b) return;
+    lines.push(`${label} ${signed ? modStr(a) : a} → ${signed ? modStr(b) : b}`);
+  };
+  diff('Max HP', before.maxHp, after.maxHp);
+  diff('AC', before.ac, after.ac);
+  diff(CLASS_MAP[player.classId].resource.label, before.maxResource, after.maxResource);
+  diff('Weapon attack', before.weaponAttackMod, after.weaponAttackMod, true);
+  diff('Weapon damage', before.weaponDamageMod, after.weaponDamageMod, true);
+  if (CASTER_CLASSES.includes(player.classId)) diff('Spell attack', before.spellMod, after.spellMod, true);
+  diff('Initiative', before.initiative, after.initiative, true);
+  for (const k of STAT_KEYS) {
+    if (before.mods[k] === after.mods[k]) continue;
+    lines.push(`${STAT_NAMES[k]} checks ${modStr(before.mods[k])} → ${modStr(after.mods[k])}`);
+    if (k === 'agility') lines.push(`Flee ${modStr(before.mods.agility)} → ${modStr(after.mods.agility)}`);
+  }
+  return lines;
 }
 
 export function unmetRequirements(stats: Stats, item: ItemDef): string[] {
