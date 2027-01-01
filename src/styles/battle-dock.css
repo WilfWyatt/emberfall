@@ -73,6 +73,9 @@
 .ability-card.bonus { border-color: rgba(126, 166, 224, 0.34); }
 .ability-card.bonus:hover:not(:disabled) { border-color: #9cc0ff; background: linear-gradient(180deg, rgba(126, 166, 224, 0.12), rgba(255, 255, 255, 0.02)); }
 .ability-card.compact { min-height: 84px; }
+.ability-card.companion-card { border-color: rgba(111, 207, 139, 0.34); }
+.ability-card.companion-card:hover:not(:disabled) { border-color: #8fe0a5; background: linear-gradient(180deg, rgba(111, 207, 139, 0.12), rgba(255, 255, 255, 0.02)); }
+.ability-card.companion-card .ability-icon { color: #a9e6b9; }
 .ability-head { display: flex; align-items: center; gap: 6px; }
 .ability-icon { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; background: rgba(0, 0, 0, 0.36); border: 1px solid rgba(255, 255, 255, 0.08); color: var(--gold-bright); flex-shrink: 0; }
 .ability-card.bonus .ability-icon { color: #b9d3ff; }

@@ -1324,6 +1324,8 @@ function validBattle(b: unknown, tileCount: number): boolean {
   }
   if (b.crits !== undefined && !isNum(b.crits)) return false;
   if (b.critsApplied !== undefined && !isNum(b.critsApplied)) return false;
+  if (b.companionId !== undefined && b.companionId !== null && (!isStr(b.companionId) || !COMPANIONS.some((c) => c.id === b.companionId))) return false;
+  if (b.companionUsed !== undefined && typeof b.companionUsed !== 'boolean') return false;
   return true;
 }
 
@@ -1452,6 +1454,10 @@ export function parseSave(raw: string): GameState | null {
     state.notice = state.notice && isRecord(state.notice) && isStr(state.notice.text) ? state.notice : null;
     state.event = state.event ?? null;
     state.battle = state.battle ?? null;
+    if (state.battle) {
+      if (state.battle.companionId === undefined) state.battle.companionId = state.player.companionId;
+      if (state.battle.companionUsed === undefined) state.battle.companionUsed = false;
+    }
     ensureMainQuest(state);
     ensureEpilogue(state);
     return state;

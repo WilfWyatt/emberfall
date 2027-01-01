@@ -354,6 +354,10 @@ export interface BattleState {
   crits?: number;
   /** How many of those critical hits are already added to the player's stats. */
   critsApplied?: number;
+  /** Companion who travels into this battle, if any. */
+  companionId?: string | null;
+  /** True after the companion uses their one support action this battle. */
+  companionUsed?: boolean;
 }
 
 // ─── World ───────────────────────────────────────────────────────────────────

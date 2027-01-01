@@ -7,6 +7,7 @@ import { playSfx } from '../game/audio';
 import { enemyAbility } from '../game/enemies';
 import { ITEMS } from '../game/items';
 import { basicAttack, currentCombatant, findCombatant, playerCombatant } from '../game/battle';
+import { companionById } from '../game/companions';
 import { BIOME_INFO, weatherDef } from '../game/world';
 import type { GameAction } from '../game/engine';
 import type { AbilityDef, BattleFx, Combatant, ConsumableDef, GameState } from '../game/types';
@@ -273,6 +274,16 @@ export default function BattleScreen({ state, dispatch }: Props) {
     return null;
   };
 
+  const companion = companionById(b.companionId ?? state.player.companionId);
+  const companionLock = (): string | null => {
+    if (!pc) return 'No hero';
+    if (b.phase !== 'active') return 'Battle over';
+    if (!playerTurn) return 'Not your turn';
+    if (b.companionUsed) return 'Already used this fight';
+    if (b.bonusLeft <= 0) return 'Bonus spent';
+    return null;
+  };
+
   const rewards = b.rewards;
   const canFlee = b.context.fleeable !== false;
 
@@ -443,6 +454,33 @@ export default function BattleScreen({ state, dispatch }: Props) {
                     </div>
                   </>
                 )}
+                {companion && (() => {
+                  const lock = companionLock();
+                  return (
+                    <>
+                      <div className="dock-section-label">Companion <span>· one support action per fight, uses your bonus action</span></div>
+                      <div className="ability-grid bonus-grid">
+                        <button
+                          type="button"
+                          className={`ability-card companion-card compact ${lock ? 'disabled' : ''}`}
+                          disabled={!!lock}
+                          onClick={() => { dispatch({ type: 'BATTLE_ACTION', action: { kind: 'companion' } }); setShowItems(false); }}
+                          title={lock ?? companion.support.description}
+                        >
+                          <div className="ability-head">
+                            <span className="ability-icon"><Icon name={companion.support.icon} size={18} /></span>
+                            <span className="ability-name">{companion.name}: {companion.support.name}</span>
+                          </div>
+                          <div className="ability-desc">{companion.support.description}</div>
+                          <div className="ability-foot">
+                            <span className="ability-type bonus">{b.companionUsed ? 'Support · used this fight' : 'Support action · once per fight'}</span>
+                            {lock && <span className="ability-lock">{lock}</span>}
+                          </div>
+                        </button>
+                      </div>
+                    </>
+                  );
+                })()}
               </>
             ) : (
               <div className="waiting-bar">

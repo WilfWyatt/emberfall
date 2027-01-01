@@ -2,6 +2,7 @@ import { ABILITIES, ANCESTRY_MAP, CLASS_ABILITIES, CLASS_MAP, FIELDS, STATUSES, 
 import { ENEMIES, enemyAbility } from './enemies';
 import { ITEMS, rollLoot } from './items';
 import { derivePlayer, rollDice, rollDie } from './rules';
+import { companionById } from './companions';
 import type {
   AbilityDef,
   BattleFx,
@@ -250,6 +251,8 @@ export function createBattle(setup: BattleSetup, player: Player, biome: BiomeId,
     enemyCount: enemies.length,
     crits: 0,
     critsApplied: 0,
+    companionId: player.companionId ?? null,
+    companionUsed: false,
   };
   addLog(b, 'system', `${setup.name} — ${setup.subtitle}`);
   addLog(b, 'info', `Field: ${field.name}. ${field.text}`);
@@ -766,6 +769,7 @@ export type PlayerAction =
   | { kind: 'item'; itemId: string }
   | { kind: 'guard' }
   | { kind: 'flee' }
+  | { kind: 'companion' }
   | { kind: 'end' };
 
 export interface PlayerActionResult {
@@ -865,6 +869,32 @@ export function battlePlayerAction(
     addLog(b, 'player', `${actor.name} takes a defensive stance.`);
     applyStatus(b, actor, 'evasive', 1, undefined, true);
     pushFx(b, actor.id, 'Guard', 'shield');
+    resolveAfterPlayerAction(b, rng);
+    return { ok: true };
+  }
+
+  if (action.kind === 'companion') {
+    const id = b.companionId ?? null;
+    const companion = companionById(id);
+    if (!companion) return { ok: false, error: 'No companion travels with you.' };
+    if (b.companionUsed) return { ok: false, error: `${companion.name} has already used their support action this fight.` };
+    if (b.bonusLeft <= 0) return { ok: false, error: 'You have already used your bonus action this turn.' };
+    b.bonusLeft -= 1;
+    b.companionUsed = true;
+    beginFx(b);
+    addLog(b, 'player', `${companion.name} uses ${companion.support.name}.`);
+    if (companion.id === 'tamsin') {
+      if (applyStatus(b, actor, 'shielded', 2, 4, true)) pushFx(b, actor.id, 'Shielded 4', 'shield');
+    } else if (companion.id === 'lira') {
+      healCombatant(b, actor, rollDice('2d8') + 4, companion.name);
+      removeDebuffs(b, actor);
+    } else if (companion.id === 'kael') {
+      for (const foe of aliveEnemies(b)) {
+        if (applyStatus(b, foe, 'off_balance', 2, 0, false)) pushFx(b, foe.id, 'Off Balance', 'status');
+      }
+    } else if (companion.id === 'oren') {
+      if (applyStatus(b, actor, 'empowered', 2, undefined, true)) pushFx(b, actor.id, 'Empowered', 'status');
+    }
     resolveAfterPlayerAction(b, rng);
     return { ok: true };
   }
