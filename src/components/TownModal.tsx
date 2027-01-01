@@ -3,7 +3,7 @@ import { BedDouble, Coins, ScrollText, ShoppingBag, Sun, Users, X } from 'lucide
 import Icon from './Icon';
 import { useDialogFocus } from './useDialogFocus';
 import { CONSUMABLE_STOCK, ITEMS, RATION_PRICE, sellPrice } from '../game/items';
-import { companionChanges, derivePlayer, itemStatLine, unmetRequirements } from '../game/rules';
+import { companionChanges, derivePlayer, gearChanges, itemStatLine, unmetRequirements } from '../game/rules';
 import { getTownOffers, questLabel } from '../game/quests';
 import { COMPANIONS, COMPANION_GOLD_SHARE_PCT, companionById } from '../game/companions';
 import { innCost, templeCost, type GameAction } from '../game/engine';
@@ -147,12 +147,24 @@ export default function TownModal({ state, dispatch, onClose }: Props) {
                           const owned = count(id);
                           const equipped = Object.values(player.equipment).includes(id) && owned === 0;
                           const unmet = item.kind === 'weapon' || item.kind === 'armor' ? unmetRequirements(d.stats, item) : [];
+                          const slot = item.kind === 'weapon' || item.kind === 'armor' || item.kind === 'trinket' ? item.kind : null;
+                          const compare = slot && player.equipment[slot] !== id ? gearChanges(player, id) : null;
                           return (
                             <div key={id} className="shop-row">
                               <span className="shop-icon"><Icon name={item.icon} size={20} /></span>
                               <div className="shop-info">
                                 <div className="shop-name-line"><RarityName item={item} /><span className="shop-kind">{itemStatLine(item)}</span></div>
                                 <p>{item.description}</p>
+                                {compare && (
+                                  <div className="gear-compare">
+                                    <span className="gear-compare-title">Compared with {compare.against ?? 'nothing equipped'}:</span>
+                                    {compare.lines.length > 0 ? (
+                                      compare.lines.map((line) => <span key={line.text} className={`gear-change ${line.delta > 0 ? 'up' : line.delta < 0 ? 'down' : ''}`}>{line.text}</span>)
+                                    ) : (
+                                      <span className="gear-compare-same">No change to AC, attack, or damage.</span>
+                                    )}
+                                  </div>
+                                )}
                                 {unmet.length > 0 && <span className="req-note">Requires {unmet.join(', ')} to equip</span>}
                               </div>
                               <div className="shop-actions">

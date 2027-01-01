@@ -305,5 +305,11 @@
 .companion-changes-title { font-size: 0.74rem; color: #a9a294; }
 .companion-change { font-size: 0.74rem; color: #a9e6b9; background: rgba(111, 207, 139, 0.1); border: 1px solid rgba(111, 207, 139, 0.32); border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
 .companion-changes-empty { font-size: 0.78rem; color: #a39c8e; font-style: italic; }
+.gear-compare { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; }
+.gear-compare-title { font-size: 0.74rem; color: #a9a294; }
+.gear-change { font-size: 0.74rem; color: #cfc6b4; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
+.gear-change.up { color: #a9e6b9; background: rgba(111, 207, 139, 0.1); border-color: rgba(111, 207, 139, 0.32); }
+.gear-change.down { color: #ffb08a; background: rgba(226, 122, 95, 0.1); border-color: rgba(226, 122, 95, 0.32); }
+.gear-compare-same { font-size: 0.76rem; color: #a39c8e; font-style: italic; }
 .companion-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
 .companion-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }

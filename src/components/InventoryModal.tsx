@@ -3,7 +3,7 @@ import { Coins, Heart, X } from 'lucide-react';
 import Icon from './Icon';
 import { useDialogFocus } from './useDialogFocus';
 import { ITEMS } from '../game/items';
-import { derivePlayer, itemStatLine, unmetRequirements } from '../game/rules';
+import { derivePlayer, gearChanges, itemStatLine, unmetRequirements } from '../game/rules';
 import type { GameAction } from '../game/engine';
 import type { GameState, ItemDef } from '../game/types';
 
@@ -80,6 +80,8 @@ export default function InventoryModal({ state, dispatch, onClose }: Props) {
                 {rows.map(({ row, item }) => {
                   const isEquip = item.kind === 'weapon' || item.kind === 'armor' || item.kind === 'trinket';
                   const unmet = isEquip && (item.kind === 'weapon' || item.kind === 'armor') ? unmetRequirements(d.stats, item) : [];
+                  const slot = item.kind === 'weapon' || item.kind === 'armor' || item.kind === 'trinket' ? item.kind : null;
+                  const compare = slot && p.equipment[slot] !== item.id ? gearChanges(p, item.id) : null;
                   const usableOutside = item.kind === 'consumable' && item.usableOutsideBattle;
                   let usable = true;
                   if (item.kind === 'consumable') {
@@ -97,6 +99,16 @@ export default function InventoryModal({ state, dispatch, onClose }: Props) {
                         </div>
                         <p>{item.kind === 'weapon' || item.kind === 'armor' || item.kind === 'trinket' ? itemStatLine(item) : item.description}</p>
                         {item.kind === 'weapon' || item.kind === 'armor' || item.kind === 'trinket' ? <p className="inv-flavor">{item.description}</p> : null}
+                        {compare && (
+                          <div className="gear-compare">
+                            <span className="gear-compare-title">Compared with {compare.against ?? 'nothing equipped'}:</span>
+                            {compare.lines.length > 0 ? (
+                              compare.lines.map((line) => <span key={line.text} className={`gear-change ${line.delta > 0 ? 'up' : line.delta < 0 ? 'down' : ''}`}>{line.text}</span>)
+                            ) : (
+                              <span className="gear-compare-same">No change to AC, attack, or damage.</span>
+                            )}
+                          </div>
+                        )}
                         {unmet.length > 0 && <span className="req-note">Requires {unmet.join(', ')} to equip</span>}
                       </div>
                       <div className="inv-actions">

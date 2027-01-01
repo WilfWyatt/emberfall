@@ -150,6 +150,63 @@ export function companionChanges(player: Player, companionId: string): string[] 
   return lines;
 }
 
+export interface GearChangeLine {
+  text: string;
+  delta: number;
+}
+
+function diceAverage(expr: string): number {
+  const m = /^(\d+)d(\d+)([+-]\d+)?$/.exec(expr.replace(/\s/g, ''));
+  if (!m) return Number(expr) || 0;
+  return (Number(m[1]) * (Number(m[2]) + 1)) / 2 + (m[3] ? Number(m[3]) : 0);
+}
+
+function damageAverage(weapon: WeaponDef, mod: number): number {
+  let total = diceAverage(weapon.dice) + mod;
+  for (const d of weapon.bonusDamage ?? []) total += diceAverage(d.dice) + (d.flat ?? 0);
+  return total;
+}
+
+function damageRollText(weapon: WeaponDef, mod: number): string {
+  const base = `${weapon.dice}${mod !== 0 ? modStr(mod) : ''}`;
+  const extras = (weapon.bonusDamage ?? []).map((d) => `+${d.dice} ${d.type}`);
+  return extras.length ? `${base} ${extras.join(' ')}` : base;
+}
+
+/**
+ * Lines that show what equipping an item changes: AC, attack and damage.
+ * Compares your current numbers with your numbers while the item is in its slot.
+ * Also compares spell attack for caster classes.
+ */
+export function gearChanges(player: Player, itemId: string): { against: string | null; lines: GearChangeLine[] } {
+  const item = ITEMS[itemId];
+  if (!item || (item.kind !== 'weapon' && item.kind !== 'armor' && item.kind !== 'trinket')) return { against: null, lines: [] };
+  const slot = item.kind;
+  const prevId = player.equipment[slot];
+  const against = prevId ? ITEMS[prevId]?.name ?? null : null;
+  if (prevId === itemId) return { against, lines: [] };
+  const afterPlayer: Player = { ...player, equipment: { ...player.equipment, [slot]: itemId } };
+  const before = derivePlayer(player);
+  const after = derivePlayer(afterPlayer);
+  const beforeWeapon = weaponOf(player);
+  const afterWeapon = weaponOf(afterPlayer);
+  const lines: GearChangeLine[] = [];
+  const add = (text: string, delta: number) => {
+    if (text) lines.push({ text, delta });
+  };
+  if (before.ac !== after.ac) add(`AC ${before.ac} → ${after.ac}`, after.ac - before.ac);
+  if (before.weaponAttackMod !== after.weaponAttackMod) add(`Attack ${modStr(before.weaponAttackMod)} → ${modStr(after.weaponAttackMod)}`, after.weaponAttackMod - before.weaponAttackMod);
+  const beforeDamage = damageRollText(beforeWeapon, before.weaponDamageMod);
+  const afterDamage = damageRollText(afterWeapon, after.weaponDamageMod);
+  if (beforeDamage !== afterDamage) add(`Damage ${beforeDamage} → ${afterDamage}`, damageAverage(afterWeapon, after.weaponDamageMod) - damageAverage(beforeWeapon, before.weaponDamageMod));
+  if (CASTER_CLASSES.includes(player.classId)) {
+    const spellBefore = before.prof + before.spellMod + before.passives.spellBonus;
+    const spellAfter = after.prof + after.spellMod + after.passives.spellBonus;
+    if (spellBefore !== spellAfter) add(`Spell attack ${modStr(spellBefore)} → ${modStr(spellAfter)}`, spellAfter - spellBefore);
+  }
+  return { against, lines };
+}
+
 export function unmetRequirements(stats: Stats, item: ItemDef): string[] {
   if (item.kind !== 'weapon' && item.kind !== 'armor') return [];
   const req = item.requires;
