@@ -44,6 +44,16 @@
 
   .game-main { padding: 12px 12px 28px; gap: 12px; }
   .map-card { padding: 9px 9px 8px; border-radius: 13px; }
+  .map-card-head { margin-bottom: 7px; }
+  .modal-overlay.map-overlay { padding: 0; }
+  .map-overlay-shell { min-height: 100vh; border-radius: 0; border-left: 0; border-right: 0; padding: 9px 9px 14px; gap: 8px; }
+  .map-overlay-head { padding: 2px 0 8px; }
+  .map-overlay-crest { width: 36px; height: 36px; }
+  .map-overlay-body { justify-content: flex-start; }
+  .iso-badge { width: 14px; height: 14px; }
+  .iso-badge.badge-quest { right: -5px; top: -5px; }
+  .iso-badge.badge-main { left: -5px; top: -5px; }
+  .iso-badge.badge-epilogue { right: -5px; bottom: -5px; }
   .map-region-label { padding-top: 3px; letter-spacing: 0.12em; font-size: 0.46rem; }
   .site-marker { width: 18px; height: 18px; }
   .site-marker.site-town { width: 24px; height: 24px; }

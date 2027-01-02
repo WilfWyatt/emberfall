@@ -10,6 +10,7 @@ import InventoryModal from './components/InventoryModal';
 import JournalModal from './components/JournalModal';
 import LevelUpModal from './components/LevelUpModal';
 import LocationPanel from './components/LocationPanel';
+import MapOverlay from './components/MapOverlay';
 import MenuModal from './components/MenuModal';
 import TitleScreen, { type SaveSummary } from './components/TitleScreen';
 import Toast from './components/Toast';
@@ -30,6 +31,8 @@ function GameView({ initial, onExit, onRestored }: { initial: GameState; onExit:
   const [state, dispatch] = useReducer(gameReducer, initial);
   const [townOpen, setTownOpen] = useState(false);
   const [panel, setPanel] = useState<PanelId>(null);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [selectedTileId, setSelectedTileId] = useState<number | null>(null);
   const [showBadges, setShowBadges] = useState<boolean>(() => {
     try { return localStorage.getItem('emberfall_show_badges') === '1'; } catch { return false; }
   });
@@ -61,10 +64,12 @@ function GameView({ initial, onExit, onRestored }: { initial: GameState; onExit:
     return () => window.clearTimeout(t);
   }, [noticeId]);
 
-  // Travel closes local overlays.
+  // Travel closes local overlays, closes the full map and clears the map selection.
   useEffect(() => {
     setTownOpen(false);
     setPanel(null);
+    setMapOpen(false);
+    setSelectedTileId(null);
   }, [state.tileId]);
 
   // Encounters and battles close local overlays.
@@ -72,6 +77,7 @@ function GameView({ initial, onExit, onRestored }: { initial: GameState; onExit:
     if (eventId !== null || battleId !== null) {
       setTownOpen(false);
       setPanel(null);
+      setMapOpen(false);
     }
   }, [eventId, battleId]);
 
@@ -80,6 +86,7 @@ function GameView({ initial, onExit, onRestored }: { initial: GameState; onExit:
     if (boonOpen || endingOpen) {
       setTownOpen(false);
       setPanel(null);
+      setMapOpen(false);
     }
   }, [boonOpen, endingOpen]);
 
@@ -89,7 +96,7 @@ function GameView({ initial, onExit, onRestored }: { initial: GameState; onExit:
       if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
-      if (battleId !== null || eventId !== null || boonOpen || townOpen || endingOpen) return;
+      if (battleId !== null || eventId !== null || boonOpen || townOpen || endingOpen || mapOpen) return;
       const shortcut: Record<string, Exclude<PanelId, null>> = { c: 'character', i: 'inventory', j: 'journal' };
       const id = shortcut[e.key.toLowerCase()];
       if (!id) return;
@@ -98,7 +105,7 @@ function GameView({ initial, onExit, onRestored }: { initial: GameState; onExit:
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [battleId, eventId, boonOpen, townOpen, endingOpen]);
+  }, [battleId, eventId, boonOpen, townOpen, endingOpen, mapOpen]);
 
   const player = state.player;
   const d = derivePlayer(player);
@@ -119,6 +126,19 @@ function GameView({ initial, onExit, onRestored }: { initial: GameState; onExit:
   const openTown = () => {
     setPanel(null);
     setTownOpen(true);
+  };
+  const openMap = () => {
+    setTownOpen(false);
+    setPanel(null);
+    setMapOpen(true);
+  };
+  const handleTravel = (tileId: number) => {
+    dispatch({ type: 'TRAVEL', tileId });
+    setSelectedTileId(null);
+  };
+  const handleFastTravel = (tileId: number) => {
+    dispatch({ type: 'FAST_TRAVEL', tileId });
+    setSelectedTileId(null);
   };
   const handleDelete = () => {
     deleteSave();
@@ -173,8 +193,11 @@ function GameView({ initial, onExit, onRestored }: { initial: GameState; onExit:
         <section className="map-column" aria-label="World map">
           <WorldMap
             state={state}
-            onTravel={(tileId) => dispatch({ type: 'TRAVEL', tileId })}
-            onFastTravel={(tileId) => dispatch({ type: 'FAST_TRAVEL', tileId })}
+            selected={selectedTileId}
+            onSelect={setSelectedTileId}
+            onTravel={handleTravel}
+            onFastTravel={handleFastTravel}
+            onOpenMap={openMap}
           />
         </section>
         <LocationPanel state={state} dispatch={dispatch} onOpenTown={openTown} />
@@ -196,6 +219,16 @@ function GameView({ initial, onExit, onRestored }: { initial: GameState; onExit:
       )}
       {!state.event && !boonOpen && panel === 'menu' && (
         <MenuModal state={state} onClose={() => setPanel(null)} onExit={onExit} onDelete={handleDelete} onRestored={onRestored} />
+      )}
+      {!state.event && !boonOpen && !endingOpen && mapOpen && (
+        <MapOverlay
+          state={state}
+          selected={selectedTileId}
+          onSelect={setSelectedTileId}
+          onTravel={handleTravel}
+          onFastTravel={handleFastTravel}
+          onClose={() => setMapOpen(false)}
+        />
       )}
       {!state.event && !boonOpen && endingOpen && (
         <EndingModal state={state} dispatch={dispatch} onExit={onExit} />
