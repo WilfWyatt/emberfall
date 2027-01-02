@@ -1,6 +1,7 @@
 import type { Dispatch } from 'react';
 import { ArrowRight, RotateCcw } from 'lucide-react';
 import Icon from './Icon';
+import JourneySummary from './JourneySummary';
 import { useDialogFocus } from './useDialogFocus';
 import { saveGame, type GameAction } from '../game/engine';
 import type { GameState } from '../game/types';
@@ -48,6 +49,8 @@ export default function EndingModal({ state, dispatch, onExit }: Props) {
           <div><span>Gold Earned</span><strong>{stats.goldEarned}</strong></div>
           <div><span>Times Fallen</span><strong>{stats.deaths}</strong></div>
         </div>
+
+        <JourneySummary state={state} kind="ending" />
 
         <p className="ending-foot">The realm is yours to walk. Old roads, side jobs and unopened ruins remain.</p>
         <p className="ending-next">

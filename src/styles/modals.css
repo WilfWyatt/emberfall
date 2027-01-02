@@ -354,6 +354,12 @@
 .ending-lead { font-size: 1.02rem; line-height: 1.55; color: #ebe2cf; margin: 0; max-width: 590px; }
 .ending-text { font-size: 0.93rem; line-height: 1.55; color: #bcb5a6; margin: 0; max-width: 590px; }
 .ending-stats { width: 100%; max-width: 590px; margin-top: 4px; text-align: left; }
+.journey-summary { width: 100%; max-width: 590px; text-align: left; background: rgba(0, 0, 0, 0.26); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 10px 13px; display: flex; flex-direction: column; gap: 7px; }
+.journey-summary-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 10px; flex-wrap: wrap; }
+.journey-summary-title { font-family: var(--display); font-size: 0.6rem; letter-spacing: 0.12em; text-transform: uppercase; color: #9c9688; }
+.journey-summary-text { margin: 0; font-size: 0.84rem; line-height: 1.5; color: #cfc7b7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.journey-summary-msg { margin: 0; font-size: 0.78rem; color: #a9e6b9; }
+.journey-summary-msg.fail { color: #ffb3a3; }
 .ending-foot { font-size: 0.82rem; color: #9d9688; margin: 0; }
 .ending-next { display: flex; align-items: flex-start; gap: 7px; font-size: 0.84rem; line-height: 1.42; color: #e6d8bd; background: rgba(183, 157, 240, 0.09); border: 1px solid rgba(183, 157, 240, 0.34); border-radius: 9px; padding: 8px 11px; margin: 0; text-align: left; }
 .ending-next svg { color: #cdb8f5; flex-shrink: 0; margin-top: 2px; }

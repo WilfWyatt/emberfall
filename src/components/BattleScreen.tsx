@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch } from 'react';
 import { ArrowRight, Coins, Heart, Info, Shield, Skull, Sparkles, Swords, Target, Users, X, Zap } from 'lucide-react';
 import Icon from './Icon';
+import JourneySummary from './JourneySummary';
 import Toast from './Toast';
 import { ABILITIES, STATUSES } from '../game/data';
 import { playSfx } from '../game/audio';
@@ -553,6 +554,7 @@ export default function BattleScreen({ state, dispatch }: Props) {
                   <div className="reward-line"><span><Icon name="flag" size={15} /> Retreat</span><strong>{rewards?.retreatTo ?? 'Sanctuary'}</strong></div>
                   <div className="reward-line"><span><Icon name="hourglass" size={15} /> Time passes</span><strong>1 day</strong></div>
                 </div>
+                <JourneySummary state={state} kind="defeat" />
                 <p className="result-note">Some fights are not meant to be won the first time. Rest, buy better gear, and come back.</p>
                 <button className="btn btn-primary btn-lg" onClick={() => dispatch({ type: 'BATTLE_CONTINUE' })}>Wake at Sanctuary <ArrowRight size={18} /></button>
               </>
