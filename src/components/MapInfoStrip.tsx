@@ -14,28 +14,30 @@ interface Props {
 /** Selection details, route text and travel buttons. Shared by both maps. */
 export default function MapInfoStrip({ view, onTravel, onFastTravel, onClear }: Props) {
   const {
-    current, selectedTile, stepCount, canTravel, canFastTravel, isBoundWaystone, atBoundWaystone,
+    current, selectedTile, found, stepCount, canTravel, canFastTravel, isBoundWaystone, atBoundWaystone,
     mqInfo, mainTarget, epPin,
   } = view;
+  const selectedFound = !!selectedTile && found.has(selectedTile.id);
+  const selectedSite = selectedFound && selectedTile ? selectedTile.site : null;
 
   return (
     <div className="map-info-strip">
       {selectedTile ? (
         <>
           <div className="map-info-main">
-            <span className={`map-info-site-icon ${selectedTile.site ? `site-${selectedTile.site.type}` : ''}`}>
-              <Icon name={selectedTile.site ? selectedTile.site.type : BIOME_INFO[selectedTile.biome].icon} size={18} />
+            <span className={`map-info-site-icon ${selectedSite ? `site-${selectedSite.type}` : ''}`}>
+              <Icon name={selectedSite ? selectedSite.type : BIOME_INFO[selectedTile.biome].icon} size={18} />
             </span>
             <div>
               <div className="map-info-title">
                 {selectedTile.name}
                 {selectedTile.id === current.id && <em>You are here</em>}
-                {selectedTile.id === mainTarget && <em className="main-quest-tag">Main quest</em>}
-                {selectedTile.id !== mainTarget && epPin && <em className="main-quest-tag epilogue-tag">Epilogue</em>}
+                {selectedFound && selectedTile.id === mainTarget && <em className="main-quest-tag">Main quest</em>}
+                {selectedFound && selectedTile.id !== mainTarget && epPin && <em className="main-quest-tag epilogue-tag">Epilogue</em>}
               </div>
               <div className="map-info-sub">
                 {BIOME_INFO[selectedTile.biome].name}
-                {selectedTile.site ? ` · ${selectedTile.site.name}` : ' · Open country'}
+                {selectedSite ? ` · ${selectedSite.name}` : selectedFound ? ' · Open country' : ' · Uncharted'}
                 {isBoundWaystone(selectedTile.id) ? ' · Bound to you' : ''}
                 {selectedTile.biome !== 'water' ? ` · Danger: ${DANGER_LABELS[selectedTile.danger]}` : ''}
               </div>
@@ -47,7 +49,7 @@ export default function MapInfoStrip({ view, onTravel, onFastTravel, onClear }: 
               : selectedTile.id === current.id
                 ? 'This is where your road currently stands.'
                 : canTravel
-                  ? `${selectedTile.id === mainTarget ? `Main quest: ${mqInfo.title}. ` : epPin ? `${epPin.label}. ` : ''}${atBoundWaystone && isBoundWaystone(selectedTile.id)
+                  ? `${selectedFound && selectedTile.id === mainTarget ? `Main quest: ${mqInfo.title}. ` : selectedFound && epPin ? `${epPin.label}. ` : ''}${atBoundWaystone && isBoundWaystone(selectedTile.id)
                     ? `Bound waystone. Step through the stone for ${WAYSTONE_TRAVEL_HOURS} hours, or walk it in ${stepCount} step${stepCount === 1 ? '' : 's'}.`
                     : `${stepCount} step${stepCount === 1 ? '' : 's'} · about ${stepCount * 2} hours on foot. Road encounters possible.`}`
                   : 'No passable road leads there from here.'}

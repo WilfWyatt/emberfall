@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 import { CLASS_MAP } from '../game/data';
 import { BIOME_INFO, DANGER_LABELS } from '../game/world';
-import { SITE_LABELS, type MapView } from '../game/mapView';
+import { tileAriaLabel, type MapView } from '../game/mapView';
 import type { GameState } from '../game/types';
 
 const SLAB = 9;
@@ -20,7 +20,7 @@ interface Props {
 /** The tilted 12×8 board. Same world, selection and route as the flat map. */
 export default function IsoMap({ state, selected, view, onSelect }: Props) {
   const { world, tileId, discovered, cleared, player } = state;
-  const { selectedTile, route, canTravel, isBoundWaystone, mqInfo, mainTarget, epPins, questTiles } = view;
+  const { selectedTile, found, route, canTravel, isBoundWaystone, mqInfo, mainTarget, epPins, questTiles } = view;
   const { width: cols, height: rows, tiles } = world;
   const frameRef = useRef<HTMLDivElement>(null);
   const [frameWidth, setFrameWidth] = useState(0);
@@ -100,7 +100,7 @@ export default function IsoMap({ state, selected, view, onSelect }: Props) {
                   onMouseEnter={() => setHovered(t.id)}
                   onFocus={() => setHovered(t.id)}
                   onBlur={() => setHovered((h) => (h === t.id ? null : h))}
-                  aria-label={`${t.name}, ${BIOME_INFO[t.biome].name}${t.site ? `, ${SITE_LABELS[t.site.type]} ${t.site.name}` : ''}`}
+                  aria-label={tileAriaLabel(t, found)}
                   aria-pressed={selected === t.id}
                 >
                   <span className="tile-face">
@@ -134,11 +134,12 @@ export default function IsoMap({ state, selected, view, onSelect }: Props) {
           <div className="iso-layer iso-markers" aria-hidden="true">
             {tiles.map((t) => {
               const p = topOf(t);
-              const site = t.site;
+              const isFound = found.has(t.id);
+              const site = isFound ? t.site : null;
               const isCleared = !!cleared[String(t.id)];
-              const questTitles = questTiles.get(t.id);
-              const isMain = mainTarget === t.id;
-              const ep = epByTile.get(t.id);
+              const questTitles = isFound ? questTiles.get(t.id) : undefined;
+              const isMain = isFound && mainTarget === t.id;
+              const ep = isFound ? epByTile.get(t.id) : undefined;
               if (!site && !questTitles && !isMain && !ep) return null;
               return (
                 <div key={t.id} className="iso-marker" style={{ left: p.cx, top: p.cy, transform: `translate(-50%, -62%) scale(${markerScale})` }}>

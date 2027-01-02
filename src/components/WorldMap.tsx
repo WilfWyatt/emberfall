@@ -5,7 +5,7 @@ import MapLegend from './MapLegend';
 import { useMapView } from '../hooks/useMapView';
 import { CLASS_MAP } from '../game/data';
 import { BIOME_INFO, DANGER_LABELS } from '../game/world';
-import { SITE_LABELS } from '../game/mapView';
+import { tileAriaLabel } from '../game/mapView';
 import type { GameState } from '../game/types';
 
 interface Props {
@@ -22,7 +22,7 @@ export default function WorldMap({ state, selected, onSelect, onTravel, onFastTr
   const [hovered, setHovered] = useState<number | null>(null);
 
   const view = useMapView(state, selected);
-  const { current, routeSet, isBoundWaystone, mainTarget, mainTargetTile, epPins, questTiles } = view;
+  const { current, found, routeSet, isBoundWaystone, mainTarget, mainTargetTile, epPins, questTiles } = view;
 
   const hovering = hovered !== null && hovered !== selected ? world.tiles[hovered] : null;
 
@@ -56,7 +56,7 @@ export default function WorldMap({ state, selected, onSelect, onTravel, onFastTr
                   onClick={() => onSelect(t.id)}
                   onMouseEnter={() => setHovered(t.id)}
                   onFocus={() => setHovered(t.id)}
-                  aria-label={`${t.name}, ${BIOME_INFO[t.biome].name}${t.site ? `, ${SITE_LABELS[t.site.type]} ${t.site.name}` : ''}`}
+                  aria-label={tileAriaLabel(t, found)}
                   aria-pressed={selected === t.id}
                 >
                   <span className="tile-weave" aria-hidden="true" />
@@ -91,7 +91,7 @@ export default function WorldMap({ state, selected, onSelect, onTravel, onFastTr
 
           <div className="map-markers" aria-hidden="true">
             {world.tiles.map((t) => {
-              if (!t.site) return null;
+              if (!t.site || !found.has(t.id)) return null;
               const isCleared = !!cleared[String(t.id)];
               return (
                 <div
@@ -106,6 +106,7 @@ export default function WorldMap({ state, selected, onSelect, onTravel, onFastTr
             })}
 
             {Array.from(questTiles.entries()).map(([tid, titles]) => {
+              if (!found.has(tid)) return null;
               const t = world.tiles[tid];
               return (
                 <div
@@ -119,7 +120,7 @@ export default function WorldMap({ state, selected, onSelect, onTravel, onFastTr
               );
             })}
 
-            {mainTargetTile && mainTarget !== null && (
+            {mainTargetTile && mainTarget !== null && found.has(mainTarget) && (
               <div
                 key={`main-${mainTarget}`}
                 className="map-marker main-pin"
@@ -131,6 +132,7 @@ export default function WorldMap({ state, selected, onSelect, onTravel, onFastTr
             )}
 
             {epPins.map((p) => {
+              if (!found.has(p.tileId)) return null;
               const t = world.tiles[p.tileId];
               return (
                 <div

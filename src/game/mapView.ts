@@ -1,5 +1,5 @@
 import type { GameState, SiteType } from './types';
-import { findPath } from './world';
+import { BIOME_INFO, findPath } from './world';
 import { mainQuestInfo } from './mainQuest';
 import { epiloguePins } from './epilogue';
 
@@ -11,10 +11,17 @@ export type MapTile = GameState['world']['tiles'][number];
 export type MapPin = ReturnType<typeof epiloguePins>[number];
 export type MainQuestView = ReturnType<typeof mainQuestInfo>;
 
+/** Tile label for screen readers. The site is named only after the player has found the tile. */
+export function tileAriaLabel(tile: MapTile, found: Set<number>): string {
+  const site = tile.site && found.has(tile.id) ? `, ${SITE_LABELS[tile.site.type]} ${tile.site.name}` : '';
+  return `${tile.name}, ${BIOME_INFO[tile.biome].name}${site}`;
+}
+
 /** Everything both maps need to know about the current selection, the route and travel. */
 export interface MapView {
   current: MapTile;
   selectedTile: MapTile | null;
+  found: Set<number>;
   route: number[];
   routeSet: Set<number>;
   stepCount: number;
@@ -32,6 +39,7 @@ export interface MapView {
 
 export function buildMapView(state: GameState, selected: number | null): MapView {
   const { world, tileId, quests, waystones } = state;
+  const found = new Set(state.discovered);
   const current = world.tiles[tileId];
   const selectedTile = selected === null ? null : world.tiles[selected] ?? null;
   const route = selected === null ? [] : findPath(world, tileId, selected);
@@ -56,7 +64,7 @@ export function buildMapView(state: GameState, selected: number | null): MapView
   }
 
   return {
-    current, selectedTile, route, routeSet, stepCount, canTravel, canFastTravel,
+    current, selectedTile, found, route, routeSet, stepCount, canTravel, canFastTravel,
     isBoundWaystone, atBoundWaystone, mqInfo, mainTarget, mainTargetTile, epPins, epPin, questTiles,
   };
 }
