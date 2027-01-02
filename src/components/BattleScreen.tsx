@@ -276,6 +276,8 @@ export default function BattleScreen({ state, dispatch }: Props) {
   };
 
   const companion = companionById(b.companionId ?? state.player.companionId);
+  const companionUpgraded = !!companion && !!b.companionUpgraded;
+  const companionDesc = companion ? (companionUpgraded ? companion.upgrade.supportDescription : companion.support.description) : '';
   const companionLock = (): string | null => {
     if (!pc) return 'No hero';
     if (b.phase !== 'active') return 'Battle over';
@@ -466,15 +468,15 @@ export default function BattleScreen({ state, dispatch }: Props) {
                           className={`ability-card companion-card compact ${lock ? 'disabled' : ''}`}
                           disabled={!!lock}
                           onClick={() => { dispatch({ type: 'BATTLE_ACTION', action: { kind: 'companion' } }); setShowItems(false); }}
-                          title={lock ?? companion.support.description}
+                          title={lock ?? companionDesc}
                         >
                           <div className="ability-head">
                             <span className="ability-icon"><Icon name={companion.support.icon} size={18} /></span>
                             <span className="ability-name">{companion.name}: {companion.support.name}</span>
                           </div>
-                          <div className="ability-desc">{companion.support.description}</div>
+                          <div className="ability-desc">{companionDesc}</div>
                           <div className="ability-foot">
-                            <span className="ability-type bonus">{b.companionUsed ? 'Support · used this fight' : 'Support action · once per fight'}</span>
+                            <span className="ability-type bonus">{b.companionUsed ? 'Support · used this fight' : companionUpgraded ? `Upgraded ${companion.support.name} · once per fight` : 'Support action · once per fight'}</span>
                             {lock && <span className="ability-lock">{lock}</span>}
                           </div>
                         </button>

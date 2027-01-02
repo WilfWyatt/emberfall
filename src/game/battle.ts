@@ -253,6 +253,7 @@ export function createBattle(setup: BattleSetup, player: Player, biome: BiomeId,
     critsApplied: 0,
     companionId: player.companionId ?? null,
     companionUsed: false,
+    companionUpgraded: !!player.companionId && (player.upgradedCompanions ?? []).includes(player.companionId),
   };
   addLog(b, 'system', `${setup.name} — ${setup.subtitle}`);
   addLog(b, 'info', `Field: ${field.name}. ${field.text}`);
@@ -881,19 +882,23 @@ export function battlePlayerAction(
     if (b.bonusLeft <= 0) return { ok: false, error: 'You have already used your bonus action this turn.' };
     b.bonusLeft -= 1;
     b.companionUsed = true;
+    const upgraded = !!b.companionUpgraded;
     beginFx(b);
-    addLog(b, 'player', `${companion.name} uses ${companion.support.name}.`);
+    addLog(b, 'player', `${companion.name} uses ${companion.support.name}${upgraded ? ' (upgraded)' : ''}.`);
     if (companion.id === 'tamsin') {
-      if (applyStatus(b, actor, 'shielded', 2, 4, true)) pushFx(b, actor.id, 'Shielded 4', 'shield');
+      const shield = upgraded ? 6 : 4;
+      if (applyStatus(b, actor, 'shielded', 2, shield, true)) pushFx(b, actor.id, `Shielded ${shield}`, 'shield');
     } else if (companion.id === 'lira') {
-      healCombatant(b, actor, rollDice('2d8') + 4, companion.name);
+      healCombatant(b, actor, upgraded ? rollDice('3d8') + 8 : rollDice('2d8') + 4, companion.name);
       removeDebuffs(b, actor);
     } else if (companion.id === 'kael') {
+      const turns = upgraded ? 3 : 2;
       for (const foe of aliveEnemies(b)) {
-        if (applyStatus(b, foe, 'off_balance', 2, 0, false)) pushFx(b, foe.id, 'Off Balance', 'status');
+        if (applyStatus(b, foe, 'off_balance', turns, 0, false)) pushFx(b, foe.id, 'Off Balance', 'status');
       }
     } else if (companion.id === 'oren') {
-      if (applyStatus(b, actor, 'empowered', 2, undefined, true)) pushFx(b, actor.id, 'Empowered', 'status');
+      const turns = upgraded ? 3 : 2;
+      if (applyStatus(b, actor, 'empowered', turns, undefined, true)) pushFx(b, actor.id, 'Empowered', 'status');
     }
     resolveAfterPlayerAction(b, rng);
     return { ok: true };

@@ -314,3 +314,13 @@
 .gear-compare-same { font-size: 0.76rem; color: #a39c8e; font-style: italic; }
 .companion-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
 .companion-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.companion-roads { margin: 0; font-size: 0.8rem; color: #c4bcad; }
+.companion-roads-hint { margin: 0; font-size: 0.76rem; color: #a39c8e; font-style: italic; }
+.companion-upgraded { display: flex; align-items: center; gap: 6px; color: #a9e6b9; }
+.companion-road-line { margin: 0; font-size: 0.76rem; color: #a9a294; }
+.companion-errand { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 10px 12px; background: rgba(220, 185, 116, 0.06); border: 1px solid rgba(220, 185, 116, 0.3); border-radius: 8px; }
+.companion-errand p { margin: 0; font-size: 0.84rem; color: #c4bcad; line-height: 1.45; }
+.companion-errand-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.companion-errand-head strong { font-family: var(--display); color: #f6e7c8; }
+.companion-errand-target { display: inline-flex; align-items: center; gap: 5px; font-size: 0.78rem; color: #dcb974; }
+.companion-errand-reward { color: #a9e6b9 !important; }

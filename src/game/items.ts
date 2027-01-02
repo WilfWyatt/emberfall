@@ -68,6 +68,10 @@ const trinkets: TrinketDef[] = [
   { id: 't_leviathan', name: 'Leviathan Scale', kind: 'trinket', tier: 3, rarity: 'rare', value: 350, icon: 'shield', passives: { acBonus: 2 }, resistances: ['frost'], description: '+2 AC and resistance to frost damage. No sea should hold anything that shed this.' },
   { id: 't_crown_echo', name: "Crown's Echo", kind: 'trinket', tier: 3, rarity: 'epic', value: 390, icon: 'crown', passives: { attackBonus: 1, spellBonus: 1, resourceBonus: 2 }, description: '+1 to all attack rolls, +1 to spell attacks and save DC, and +2 maximum class resource. A sliver of the Sundered Crown, still certain it is owed obedience.' },
   { id: 't_crown_whole', name: 'Crown Reforged', kind: 'trinket', tier: 3, rarity: 'epic', value: 900, icon: 'crown', passives: { attackBonus: 2, spellBonus: 2, acBonus: 1, saveBonus: 1 }, description: '+1 AC, +2 to all attack rolls, +2 to spell attacks and spell save DC, and +1 to all saving throws. The whole crown, carried not to rule with but to remember what you held together.' },
+  { id: 't_warden_signet', name: "Warden's Signet", kind: 'trinket', tier: 2, rarity: 'rare', value: 180, icon: 'shield', passives: { acBonus: 1 }, description: '+1 AC. A worn iron signet on a leather cord. Tamsin\'s oath is pressed into the face.' },
+  { id: 't_herb_satchel', name: "Herbalist's Satchel", kind: 'trinket', tier: 2, rarity: 'rare', value: 180, icon: 'pouch', passives: { hpBonus: 12 }, description: '+12 maximum HP. It smells of bitterroot and warm earth. Lira packed it for you.' },
+  { id: 't_scout_compass', name: "Scout's Compass", kind: 'trinket', tier: 2, rarity: 'rare', value: 180, icon: 'compass', passives: { attackBonus: 1, initiativeBonus: 2 }, description: '+1 to all attack rolls and +2 initiative. Its needle points at the nearest way out, or the nearest way in.' },
+  { id: 't_scholar_codex', name: 'Annotated Codex', kind: 'trinket', tier: 2, rarity: 'rare', value: 180, icon: 'book', passives: { spellBonus: 1, saveBonus: 1 }, description: '+1 to spell attack rolls and spell save DC, and +1 to all saving throws. Oren\'s notes crowd every margin.' },
 ];
 
 const consumables: ConsumableDef[] = [

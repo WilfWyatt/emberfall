@@ -193,7 +193,8 @@ export function getTownOffers(state: GameState, townTileId: number): Quest[] {
   return [...getCrownHuntOffers(state, townTileId), ...open];
 }
 
-export function questLabel(q: Pick<Quest, 'kind' | 'epilogue'>): string {
+export function questLabel(q: Pick<Quest, 'kind' | 'epilogue' | 'companionId'>): string {
+  if (q.companionId) return 'Companion Quest';
   return q.epilogue ? "Crown's Hunt" : questKindLabel(q.kind);
 }
 

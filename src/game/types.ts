@@ -358,6 +358,8 @@ export interface BattleState {
   companionId?: string | null;
   /** True after the companion uses their one support action this battle. */
   companionUsed?: boolean;
+  /** True when the traveling companion's support action is upgraded. */
+  companionUpgraded?: boolean;
 }
 
 // ─── World ───────────────────────────────────────────────────────────────────
@@ -494,6 +496,10 @@ export interface Player {
   companionId: string | null;
   /** Companions hired so far. They can be called back in any town for free. */
   hiredCompanions: string[];
+  /** Roads shared with each companion: travel legs, camps and won battles. */
+  companionRoads: Record<string, number>;
+  /** Companions whose personal request is done. Their support action is stronger. */
+  upgradedCompanions: string[];
 }
 
 export interface DerivedStats {
@@ -539,6 +545,8 @@ export interface Quest {
   claimed: boolean;
   /** True for the three Crown's Hunts posted after the ending. */
   epilogue?: boolean;
+  /** Set when this is a companion's personal request. */
+  companionId?: string;
 }
 
 // ─── Events ──────────────────────────────────────────────────────────────────

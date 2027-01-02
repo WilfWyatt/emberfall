@@ -57,7 +57,7 @@ export default function JournalModal({ state, dispatch, onClose }: Props) {
         </div>
         <div className="journal-quest-foot">
           <div className="quest-rewards">
-            <span><Coins size={13} /> {q.rewardGold} gold</span>
+            {q.rewardGold > 0 && <span><Coins size={13} /> {q.rewardGold} gold</span>}
             <span><Star size={13} /> {q.rewardXp} XP</span>
             {q.rewardItem && ITEMS[q.rewardItem] && <span><Icon name={ITEMS[q.rewardItem].icon} size={13} /> {ITEMS[q.rewardItem].name}</span>}
           </div>

@@ -258,6 +258,8 @@ export function newPlayer(opts: {
     boons: [],
     companionId: null,
     hiredCompanions: [],
+    companionRoads: {},
+    upgradedCompanions: [],
   };
   const d = derivePlayer(player);
   player.hp = d.maxHp;

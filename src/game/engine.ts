@@ -34,7 +34,14 @@ import {
   type PlayerAction,
 } from './battle';
 import { BIOME_INFO, advanceClock, findPath, generateWorld, getTile, weatherForDay, weatherDef } from './world';
-import { COMPANIONS, COMPANION_GOLD_SHARE_PCT, companionById } from './companions';
+import { COMPANIONS, COMPANION_ERRAND_ROADS, COMPANION_GOLD_SHARE_PCT, companionById } from './companions';
+import {
+  buildCompanionErrand,
+  companionErrandOfferId,
+  companionErrandQuest,
+  companionRoads,
+  isCompanionUpgraded,
+} from './companionQuests';
 import { STAT_KEYS, STAT_NAMES } from './types';
 import type {
   BattleSetup,
@@ -236,6 +243,21 @@ function companionCut(state: GameState, amount: number): { kept: number; cut: nu
   return { kept: amount - cut, cut, by: def.name.split(' ')[0] };
 }
 
+/** Count a shared road with the active companion and announce their personal request when it unlocks. */
+function bumpCompanionRoads(state: GameState, amount: number) {
+  const def = companionById(state.player.companionId);
+  if (!def) return;
+  const p = state.player;
+  const roads = p.companionRoads ?? (p.companionRoads = {});
+  const before = roads[def.id] ?? 0;
+  const after = before + amount;
+  roads[def.id] = after;
+  if (before >= COMPANION_ERRAND_ROADS || after < COMPANION_ERRAND_ROADS) return;
+  if (isCompanionUpgraded(state, def.id) || companionErrandQuest(state, def.id)) return;
+  addJournal(state, `${def.name} has shared enough roads with you to ask a personal request. Visit the Companion tab in any town.`, 'story');
+  notify(state, `${def.name} has a personal request for you. Visit the Companion tab in any town.`, 'good');
+}
+
 /** Add earned gold to the purse, with the companion's share removed. */
 function earnGold(state: GameState, amount: number): { kept: number; cut: number; by: string | null } {
   const pay = companionCut(state, amount);
@@ -260,6 +282,25 @@ function claimQuest(state: GameState, questId: string) {
       notify(state, 'You no longer carry the relic.', 'bad');
       return;
     }
+  }
+  if (q.companionId) {
+    const comp = companionById(q.companionId);
+    q.claimed = true;
+    state.stats.questsCompleted += 1;
+    if (q.rewardItem) addItem(state, q.rewardItem, 1);
+    const ups = state.player.upgradedCompanions ?? (state.player.upgradedCompanions = []);
+    if (comp && !ups.includes(comp.id)) ups.push(comp.id);
+    const keepsakeName = q.rewardItem ? ITEMS[q.rewardItem]?.name ?? 'keepsake' : 'keepsake';
+    if (comp) {
+      addJournal(state, `Completed: ${q.title}. ${comp.name} gives you ${keepsakeName}, and their support action grows stronger: ${comp.upgrade.name}.`, 'story');
+      notify(state, `${comp.name} gives you ${keepsakeName}. ${comp.support.name} is now upgraded.`, 'good');
+    } else {
+      addJournal(state, `Completed: ${q.title}.`, 'quest');
+      notify(state, `Request complete: +${q.rewardXp} XP.`, 'good');
+    }
+    grantXp(state, q.rewardXp);
+    settleLevelUps(state);
+    return;
   }
   q.claimed = true;
   const pay = earnGold(state, q.rewardGold);
@@ -445,6 +486,7 @@ function handleBattleResolution(state: GameState) {
     }
     const lootText = rw.items.length ? ` Loot: ${rw.items.map((i) => `${ITEMS[i.id]?.name ?? i.id}${i.qty > 1 ? ` ×${i.qty}` : ''}`).join(', ')}.` : '';
     addJournal(state, `You win the fight at ${ctx.siteName ?? tile.name}. +${rw.xp} XP, +${pay.kept} gold${pay.cut > 0 ? ` (${pay.by} takes ${pay.cut})` : ''}.${lootText}`, 'battle');
+    bumpCompanionRoads(state, 1);
     if (ctx.mainQuest && state.mainQuest) {
       if (ctx.mainQuest === 'spire' && state.mainQuest.stage === 1) {
         state.mainQuest.stage = 2;
@@ -564,6 +606,7 @@ export type GameAction =
   | { type: 'MAIN_TALK' }
   | { type: 'RECRUIT_COMPANION'; companionId: string }
   | { type: 'DISMISS_COMPANION' }
+  | { type: 'ACCEPT_COMPANION_ERRAND' }
   | { type: 'ACK_ENDING' }
   | { type: 'CLAIM_EPILOGUE' }
   | { type: 'CLEAR_NOTICE' };
@@ -609,6 +652,7 @@ function doTravel(state: GameState, tileId: number) {
   } else if (target.site && !state.cleared[String(tileId)]) {
     addJournal(state, `You reach ${target.name}. ${target.site.name} lies nearby, unexplored.`, 'travel');
   }
+  bumpCompanionRoads(state, 1);
   const w = weatherDef(state.weather);
   const roadMod = companionById(state.player.companionId)?.roadEncounterMod ?? 0;
   const chance = Math.min(0.62, Math.max(0, 0.14 + steps * 0.025 + w.encounterBonus + target.danger * 0.012 + roadMod));
@@ -721,6 +765,7 @@ function doCamp(state: GameState) {
   const companion = companionById(state.player.companionId);
   const campReaction = companion ? companion.reactions.camp : null;
   addJournal(state, `You make camp near ${at}, eat one ration, and wake restored.${campReaction ? ` ${campReaction}` : ''}`, 'travel');
+  bumpCompanionRoads(state, 1);
   const campEventChance = 0.32 * (companion?.campEventMod ?? 1);
   if (Math.random() < campEventChance) {
     openEvent(state, buildCampEvent(makeCtx(state, 'camp')));
@@ -1134,6 +1179,23 @@ function doRecruitCompanion(state: GameState, companionId: string) {
   notify(state, alreadyHired ? `${def.name} rejoins you. A hired companion travels with you again for free.` : `${def.name} joins you.`, 'good');
 }
 
+function doAcceptCompanionErrand(state: GameState) {
+  const blocked = blockReason(state);
+  if (blocked) return notify(state, blocked, 'bad');
+  if (!currentTown(state)) return notify(state, 'Take up a companion request in a town.', 'bad');
+  const def = companionById(state.player.companionId);
+  if (!def) return notify(state, 'Travel with a companion first.', 'bad');
+  if (isCompanionUpgraded(state, def.id)) return notify(state, `${def.name}'s request is already done.`, 'info');
+  if (companionErrandQuest(state, def.id)) return notify(state, `${def.name}'s request is already in your Journal.`, 'info');
+  const roads = companionRoads(state, def.id);
+  if (roads < COMPANION_ERRAND_ROADS) return notify(state, `Share ${COMPANION_ERRAND_ROADS} roads with ${def.name} first. (${roads}/${COMPANION_ERRAND_ROADS})`, 'info');
+  if (state.acceptedOfferIds.includes(companionErrandOfferId(def.id))) return notify(state, 'You have already taken that request.', 'info');
+  const quest = buildCompanionErrand(state, def.id);
+  if (!quest) return notify(state, `${def.name} has no task to offer right now.`, 'bad');
+  acceptQuest(state, quest);
+  notify(state, `Personal request accepted: ${quest.title}. Target: ${quest.targetName}.`, 'good');
+}
+
 function doDismissCompanion(state: GameState) {
   const blocked = blockReason(state);
   if (blocked) return notify(state, blocked, 'bad');
@@ -1199,6 +1261,7 @@ export function gameReducer(prev: GameState, action: GameAction): GameState {
     case 'MAIN_TALK': doMainTalk(state); break;
     case 'RECRUIT_COMPANION': doRecruitCompanion(state, action.companionId); break;
     case 'DISMISS_COMPANION': doDismissCompanion(state); break;
+    case 'ACCEPT_COMPANION_ERRAND': doAcceptCompanionErrand(state); break;
     case 'ACK_ENDING': doAckEnding(state); break;
     case 'CLAIM_EPILOGUE': doClaimEpilogue(state); break;
     default:
@@ -1328,6 +1391,7 @@ function validBattle(b: unknown, tileCount: number): boolean {
   if (b.critsApplied !== undefined && !isNum(b.critsApplied)) return false;
   if (b.companionId !== undefined && b.companionId !== null && (!isStr(b.companionId) || !COMPANIONS.some((c) => c.id === b.companionId))) return false;
   if (b.companionUsed !== undefined && typeof b.companionUsed !== 'boolean') return false;
+  if (b.companionUpgraded !== undefined && typeof b.companionUpgraded !== 'boolean') return false;
   return true;
 }
 
@@ -1379,11 +1443,24 @@ function validPlayer(player: unknown): Player | null {
   if (cid !== null && cid !== undefined && (!isStr(cid) || !COMPANIONS.some((c) => c.id === cid))) return null;
   const rawHired = player.hiredCompanions;
   if (rawHired !== undefined && (!Array.isArray(rawHired) || !rawHired.every((id) => isStr(id) && COMPANIONS.some((c) => c.id === id)))) return null;
+  const rawRoads = player.companionRoads;
+  if (rawRoads !== undefined && (!isRecord(rawRoads) || !Object.entries(rawRoads).every(([id, n]) => COMPANIONS.some((c) => c.id === id) && isNum(n) && n >= 0))) return null;
+  const rawUpgraded = player.upgradedCompanions;
+  if (rawUpgraded !== undefined && (!Array.isArray(rawUpgraded) || !rawUpgraded.every((id) => isStr(id) && COMPANIONS.some((c) => c.id === id)))) return null;
   const normalized = player as unknown as Player;
   if (normalized.companionId === undefined) normalized.companionId = null;
   const hired = Array.isArray(rawHired) ? [...new Set(rawHired as string[])] : [];
   if (normalized.companionId && !hired.includes(normalized.companionId)) hired.push(normalized.companionId);
   normalized.hiredCompanions = hired;
+  const roads: Record<string, number> = {};
+  if (isRecord(rawRoads)) {
+    for (const c of COMPANIONS) {
+      const n = rawRoads[c.id];
+      if (isNum(n) && n >= 0) roads[c.id] = Math.floor(n);
+    }
+  }
+  normalized.companionRoads = roads;
+  normalized.upgradedCompanions = Array.isArray(rawUpgraded) ? [...new Set(rawUpgraded as string[])] : [];
   return normalized;
 }
 
@@ -1413,6 +1490,7 @@ function validSaveState(parsed: unknown): GameState | null {
     if (q.relicItemId !== undefined && (!isStr(q.relicItemId) || !own(ITEMS, q.relicItemId))) return false;
     if (q.siteName !== undefined && !isStr(q.siteName)) return false;
     if (q.epilogue !== undefined && typeof q.epilogue !== 'boolean') return false;
+    if (q.companionId !== undefined && (!isStr(q.companionId) || !COMPANIONS.some((c) => c.id === q.companionId))) return false;
     return true;
   })) return null;
   if (!isRecord(parsed.stats)) return null;
@@ -1459,6 +1537,7 @@ export function parseSave(raw: string): GameState | null {
     if (state.battle) {
       if (state.battle.companionId === undefined) state.battle.companionId = state.player.companionId;
       if (state.battle.companionUsed === undefined) state.battle.companionUsed = false;
+      if (state.battle.companionUpgraded === undefined) state.battle.companionUpgraded = !!state.battle.companionId && state.player.upgradedCompanions.includes(state.battle.companionId);
     }
     ensureMainQuest(state);
     ensureEpilogue(state);

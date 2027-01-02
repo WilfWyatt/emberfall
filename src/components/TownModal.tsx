@@ -5,7 +5,8 @@ import { useDialogFocus } from './useDialogFocus';
 import { CONSUMABLE_STOCK, ITEMS, RATION_PRICE, sellPrice } from '../game/items';
 import { companionChanges, derivePlayer, gearChanges, itemStatLine, unmetRequirements } from '../game/rules';
 import { getTownOffers, questLabel } from '../game/quests';
-import { COMPANIONS, COMPANION_GOLD_SHARE_PCT, companionById } from '../game/companions';
+import { COMPANIONS, COMPANION_ERRAND_ROADS, COMPANION_GOLD_SHARE_PCT, companionById } from '../game/companions';
+import { companionErrandQuest, companionErrandUnlocked, companionRoads, isCompanionUpgraded } from '../game/companionQuests';
 import { innCost, templeCost, type GameAction } from '../game/engine';
 import type { GameState, ItemDef } from '../game/types';
 
@@ -332,11 +333,16 @@ export default function TownModal({ state, dispatch, onClose }: Props) {
           {tab === 'companion' && (
             <div className="companion-pane">
               <p className="companion-note">
-                Hired companions stay on your list. Call one back in any town for free. While a companion travels with you, they take {COMPANION_GOLD_SHARE_PCT}% of the gold you earn from battles, events, and jobs.
+                Hired companions stay on your list. Call one back in any town for free. While a companion travels with you, they take {COMPANION_GOLD_SHARE_PCT}% of the gold you earn from battles, events, and jobs. Share {COMPANION_ERRAND_ROADS} roads, camps or won fights together to unlock a personal request. Finish it for a unique keepsake and a stronger support action.
               </p>
               {(() => {
                 const current = companionById(player.companionId);
                 if (current) {
+                  const roads = companionRoads(state, current.id);
+                  const upgraded = isCompanionUpgraded(state, current.id);
+                  const errand = companionErrandQuest(state, current.id);
+                  const ready = companionErrandUnlocked(state, current.id);
+                  const keepsake = ITEMS[current.keepsake];
                   return (
                     <div className="companion-card">
                       <div className="companion-head">
@@ -349,6 +355,36 @@ export default function TownModal({ state, dispatch, onClose }: Props) {
                       <p className="companion-line">“{current.line}”</p>
                       <p className="companion-bonus">Grants: {Object.entries(current.statBonuses).map(([k, v]) => `+${v} ${k.charAt(0).toUpperCase() + k.slice(1)}`).join(', ')}.</p>
                       <p className="companion-bonus">Perk: {current.perk}</p>
+                      <p className="companion-bonus">Support: {current.support.name} — {upgraded ? current.upgrade.supportDescription : current.support.description}</p>
+                      {upgraded ? (
+                        <p className="companion-bonus companion-upgraded"><Icon name="sparkles" size={14} /> Upgraded · {current.upgrade.name}: {current.upgrade.text}</p>
+                      ) : (
+                        <p className="companion-roads">Roads shared: {Math.min(roads, COMPANION_ERRAND_ROADS)} / {COMPANION_ERRAND_ROADS}{ready ? ' · request unlocked' : ''}</p>
+                      )}
+                      {!upgraded && errand && (
+                        <div className="companion-errand">
+                          <div className="companion-errand-head">
+                            <span className="quest-kind kind-main">Personal Request</span>
+                            <strong>{errand.title}</strong>
+                          </div>
+                          <p>{errand.description}</p>
+                          <span className="companion-errand-target"><Icon name="compass" size={13} /> {errand.objectiveMet ? 'Done. Claim it in your Journal.' : `Target: ${errand.targetName}`}</span>
+                        </div>
+                      )}
+                      {!upgraded && !errand && ready && (
+                        <div className="companion-errand">
+                          <div className="companion-errand-head">
+                            <span className="quest-kind kind-main">Personal Request</span>
+                            <strong>{current.errand.title}</strong>
+                          </div>
+                          <p>{current.errand.ask}</p>
+                          <p className="companion-errand-reward">Reward: {keepsake?.name ?? 'a keepsake'} and {current.upgrade.name} — {current.upgrade.text}</p>
+                          <button className="btn btn-primary btn-sm" onClick={() => dispatch({ type: 'ACCEPT_COMPANION_ERRAND' })}>Accept Request</button>
+                        </div>
+                      )}
+                      {!upgraded && !errand && !ready && (
+                        <p className="companion-roads-hint">Share {COMPANION_ERRAND_ROADS} roads together to unlock a personal request.</p>
+                      )}
                       <button className="btn btn-secondary" onClick={() => dispatch({ type: 'DISMISS_COMPANION' })}>Part Ways</button>
                     </div>
                   );
@@ -366,6 +402,8 @@ export default function TownModal({ state, dispatch, onClose }: Props) {
                           <p>{c.description}</p>
                           <p className="companion-bonus">Grants: {Object.entries(c.statBonuses).map(([k, v]) => `+${v} ${k.charAt(0).toUpperCase() + k.slice(1)}`).join(', ')}.</p>
                           <p className="companion-bonus">Perk: {c.perk}</p>
+                          <p className="companion-bonus">Upgrade: {c.upgrade.name} — {c.upgrade.text}</p>
+                          <p className="companion-road-line">{player.upgradedCompanions?.includes(c.id) ? `Request complete · keepsake: ${ITEMS[c.keepsake]?.name}` : `Personal request after ${COMPANION_ERRAND_ROADS} roads together · keepsake: ${ITEMS[c.keepsake]?.name}`}</p>
                           {changes.length > 0 ? (
                             <div className="companion-changes">
                               <span className="companion-changes-title">On your sheet:</span>
