@@ -27,6 +27,34 @@ export function hashString(str: string): number {
   return h >>> 0;
 }
 
+/** Largest world seed number. Seeds are whole numbers from 0 to this value. */
+export const MAX_WORLD_SEED = 0x7fffffff;
+
+export function randomWorldSeed(rng: () => number = Math.random): number {
+  return Math.floor(rng() * MAX_WORLD_SEED);
+}
+
+export function isValidWorldSeed(seed: unknown): seed is number {
+  return typeof seed === 'number' && Number.isInteger(seed) && seed >= 0 && seed <= MAX_WORLD_SEED;
+}
+
+export type SeedParseResult = { ok: true; seed: number | null } | { ok: false; error: string };
+
+/** Read pasted seed text. Empty text gives null, which means a random world. */
+export function parseSeedInput(text: string): SeedParseResult {
+  const trimmed = text.trim();
+  if (!trimmed) return { ok: true, seed: null };
+  if (trimmed.length > 40) return { ok: false, error: 'That seed is too long. Use up to 40 letters or numbers.' };
+  if (/^\d+$/.test(trimmed)) {
+    const n = Number(trimmed);
+    if (!Number.isSafeInteger(n) || n > MAX_WORLD_SEED) {
+      return { ok: false, error: `A number seed must be a whole number from 0 to ${MAX_WORLD_SEED}.` };
+    }
+    return { ok: true, seed: n };
+  }
+  return { ok: true, seed: hashString(trimmed) & MAX_WORLD_SEED };
+}
+
 function hash2(x: number, y: number, seed: number): number {
   let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(seed | 0, 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1274126177);

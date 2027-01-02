@@ -15,6 +15,7 @@ in the menu.
 - Five classes, five ancestries and twelve levels with boons
 - d20 battles with status effects, bonus actions and enemy intents
 - A freshly generated world for every journey: towns, shrines, ruins, lairs, waystones
+- Shareable world seeds: copy your seed from the menu, then paste it when you begin a new journey to play the same map
 - Main quest with a full ending, plus an epilogue with rematches and Crown's Hunts
 - Local music and sound effects, a menu sound section and a mute button
 - Installable as a web app, with offline play

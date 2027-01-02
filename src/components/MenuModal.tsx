@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { BookOpen, Copy, Keyboard, Map, RotateCcw, Save, Swords, Trash2, Type, Upload, Volume2, VolumeX, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { BookOpen, Check, Copy, Keyboard, Map, RotateCcw, Save, Swords, Trash2, Type, Upload, Volume2, VolumeX, X } from 'lucide-react';
 import Icon from './Icon';
 import RestoreForm from './RestoreForm';
 import { useDialogFocus } from './useDialogFocus';
@@ -23,8 +23,29 @@ export default function MenuModal({ state, onClose, onExit, onDelete, onRestored
   const [restoring, setRestoring] = useState(false);
   const [backup, setBackup] = useState<{ code: string | null; copied: boolean; msg: string | null; err: string | null }>({ code: null, copied: false, msg: null, err: null });
   const [textSize, setTextSize] = useState<TextSize>(loadTextSize);
+  const [seedCopy, setSeedCopy] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const seedTimer = useRef<number | null>(null);
   const { settings: audio, setMusicEnabled, setSfxEnabled, setVolume, setMuted } = useAudioSettings();
   const dialogRef = useDialogFocus<HTMLDivElement>();
+
+  useEffect(() => () => {
+    if (seedTimer.current !== null) window.clearTimeout(seedTimer.current);
+  }, []);
+
+  const copySeed = async () => {
+    let ok = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(String(state.world.seed));
+        ok = true;
+      }
+    } catch {
+      ok = false;
+    }
+    setSeedCopy(ok ? 'copied' : 'failed');
+    if (seedTimer.current !== null) window.clearTimeout(seedTimer.current);
+    seedTimer.current = window.setTimeout(() => setSeedCopy('idle'), 2600);
+  };
 
   const chooseTextSize = (size: TextSize) => {
     setTextSize(size);
@@ -90,6 +111,19 @@ export default function MenuModal({ state, onClose, onExit, onDelete, onRestored
               <div><span>Critical Hits</span><strong>{state.stats.crits}</strong></div>
               <div><span>Times Fallen</span><strong>{state.stats.deaths}</strong></div>
             </div>
+          </section>
+
+          <section className="sheet-section">
+            <h3 className="sheet-heading"><Map size={16} /> World Seed</h3>
+            <div className="seed-share">
+              <code className="seed-share-value">{state.world.seed}</code>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={copySeed}>
+                {seedCopy === 'copied' ? <Check size={15} /> : <Copy size={15} />} {seedCopy === 'copied' ? 'Copied' : 'Copy Seed'}
+              </button>
+            </div>
+            <p className="save-note">Share this seed with a friend. Paste it in the World Seed box when you begin a new journey to get the same map.</p>
+            {seedCopy === 'copied' && <p className="backup-msg" role="status">World seed copied to your clipboard.</p>}
+            {seedCopy === 'failed' && <p className="restore-error" role="alert">This browser could not copy the seed. Select the number and copy it yourself.</p>}
           </section>
 
           <section className="sheet-section">

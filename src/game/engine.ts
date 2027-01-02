@@ -33,7 +33,7 @@ import {
   playerCombatant,
   type PlayerAction,
 } from './battle';
-import { BIOME_INFO, advanceClock, findPath, generateWorld, getTile, weatherForDay, weatherDef } from './world';
+import { BIOME_INFO, advanceClock, findPath, generateWorld, getTile, isValidWorldSeed, randomWorldSeed, weatherForDay, weatherDef } from './world';
 import { COMPANIONS, COMPANION_ERRAND_ROADS, COMPANION_GOLD_SHARE_PCT, companionById } from './companions';
 import {
   buildCompanionErrand,
@@ -538,8 +538,8 @@ function handleBattleResolution(state: GameState) {
 export { buildEventResult };
 
 // ─── New game ────────────────────────────────────────────────────────────────
-export function createNewGame(player: Player): GameState {
-  const seed = Math.floor(Math.random() * 0x7fffffff);
+export function createNewGame(player: Player, fixedSeed?: number): GameState {
+  const seed = isValidWorldSeed(fixedSeed) ? fixedSeed : randomWorldSeed();
   const world = generateWorld(seed);
   const start = world.startTile;
   const anc = ANCESTRY_MAP[player.ancestryId];

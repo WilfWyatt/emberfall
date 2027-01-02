@@ -3,13 +3,14 @@ import { ArrowLeft, Check, ChevronRight, Dices, Heart, Minus, Plus, RotateCcw, S
 import { ANCESTRIES, ANCESTRY_MAP, CLASSES, CLASS_MAP, ORIGINS, ORIGIN_MAP, statMod, modStr } from '../game/data';
 import { ITEMS } from '../game/items';
 import { derivePlayer, newPlayer, randomName } from '../game/rules';
+import { parseSeedInput, randomWorldSeed } from '../game/world';
 import { STAT_KEYS, STAT_NAMES } from '../game/types';
 import type { AncestryId, ClassId, Player, StatKey, Stats } from '../game/types';
 import Icon from './Icon';
 
 interface Props {
   onBack: () => void;
-  onStart: (player: Player) => void;
+  onStart: (player: Player, seed: number | null) => void;
 }
 
 const ZERO_ALLOC: Stats = { might: 0, agility: 0, vitality: 0, intellect: 0, wisdom: 0, presence: 0 };
@@ -41,6 +42,9 @@ export default function CreationScreen({ onBack, onStart }: Props) {
   const [originTouched, setOriginTouched] = useState(false);
   const [allocTouched, setAllocTouched] = useState(false);
   const [alloc, setAlloc] = useState<Stats>({ ...ZERO_ALLOC, ...SUGGESTED.warrior });
+  const [seedText, setSeedText] = useState('');
+  const seedCheck = useMemo(() => parseSeedInput(seedText), [seedText]);
+  const seedValue = seedCheck.ok ? seedCheck.seed : null;
 
   const spent = STAT_KEYS.reduce((s, k) => s + alloc[k], 0);
   const pointsLeft = POINT_BUDGET - spent;
@@ -90,7 +94,7 @@ export default function CreationScreen({ onBack, onStart }: Props) {
     setAllocTouched(true);
     setAlloc({ ...ZERO_ALLOC });
   };
-  const canStart = pointsLeft === 0 && name.trim().length > 0;
+  const canStart = pointsLeft === 0 && name.trim().length > 0 && seedCheck.ok;
 
   return (
     <div className="creation-screen">
@@ -271,6 +275,34 @@ export default function CreationScreen({ onBack, onStart }: Props) {
               </ul>
             </div>
 
+            <div className="summary-block seed-block">
+              <h3>World Seed</h3>
+              <div className="seed-row">
+                <input
+                  className="text-input seed-input"
+                  value={seedText}
+                  onChange={(e) => setSeedText(e.target.value)}
+                  maxLength={40}
+                  placeholder="Empty for a new world"
+                  aria-label="World seed"
+                  spellCheck={false}
+                  autoComplete="off"
+                />
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSeedText(String(randomWorldSeed()))}>
+                  <Dices size={15} /> Random
+                </button>
+              </div>
+              {seedCheck.ok ? (
+                <p className="seed-hint">
+                  {seedValue === null
+                    ? 'A new random world will be made when you begin.'
+                    : `Your journey will use world seed ${seedValue}. Paste a seed from another player to share their map.`}
+                </p>
+              ) : (
+                <p className="seed-error" role="alert">{seedCheck.error}</p>
+              )}
+            </div>
+
             <div className="summary-block">
               <h3>People &amp; Past</h3>
               <ul className="summary-traits">
@@ -279,10 +311,10 @@ export default function CreationScreen({ onBack, onStart }: Props) {
               </ul>
             </div>
 
-            <button className="btn btn-primary btn-lg summary-begin" disabled={!canStart} onClick={() => onStart(newPlayer({ name: name.trim(), ancestryId, classId, originId, allocated: alloc }))}>
-              {pointsLeft > 0 ? `Spend ${pointsLeft} more point${pointsLeft === 1 ? '' : 's'}` : !name.trim() ? 'Enter a Name' : 'Begin Your Journey'} <ChevronRight size={19} />
+            <button className="btn btn-primary btn-lg summary-begin" disabled={!canStart} onClick={() => onStart(newPlayer({ name: name.trim(), ancestryId, classId, originId, allocated: alloc }), seedValue)}>
+              {!seedCheck.ok ? 'Fix the Seed' : pointsLeft > 0 ? `Spend ${pointsLeft} more point${pointsLeft === 1 ? '' : 's'}` : !name.trim() ? 'Enter a Name' : 'Begin Your Journey'} <ChevronRight size={19} />
             </button>
-            <p className="summary-footnote">Your world is generated when you begin. It is saved in this browser after every action.</p>
+            <p className="summary-footnote">Your world is generated when you begin. It is saved in this browser after every action. Your world seed is shown in the game menu.</p>
           </div>
         </aside>
       </main>

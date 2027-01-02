@@ -308,6 +308,8 @@
 /* Menu */
 .menu-modal { max-width: 860px; }
 .menu-stats { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.seed-share { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-bottom: 7px; }
+.seed-share-value { font-family: var(--display); font-size: 1.05rem; letter-spacing: 0.04em; color: #f7e8c6; background: rgba(0, 0, 0, 0.32); border: 1px solid rgba(246, 207, 122, 0.3); border-radius: 8px; padding: 6px 12px; user-select: all; }
 .howto-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(244px, 1fr)); gap: 9px; }
 .howto-grid > div { background: rgba(255, 255, 255, 0.028); border: 1px solid rgba(255, 255, 255, 0.065); border-radius: 9px; padding: 9px 11px; }
 .howto-grid span { display: inline-flex; align-items: center; gap: 6px; font-family: var(--display); font-size: 0.78rem; color: #ecd093; margin-bottom: 3px; }

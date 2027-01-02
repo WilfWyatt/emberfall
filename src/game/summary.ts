@@ -25,7 +25,7 @@ export function journeySummary(state: GameState, kind: SummaryKind): string {
     `Emberfall — ${kind === 'ending' ? 'The Crown Reforged' : 'Fell in battle'}`,
     `${p.name}, ${anc} ${cls} · Level ${p.level}`,
     `Companion: ${companion ? companion.name : 'no companion'}`,
-    `Days on the road: ${state.day}`,
+    `Days on the road: ${state.day} · World seed: ${state.world.seed}`,
     `Battles won: ${s.battlesWon} · Foes slain: ${s.enemiesSlain}`,
     `Sites cleared: ${s.sitesCleared} · Jobs done: ${s.questsCompleted}`,
     `Gold earned: ${s.goldEarned} · Times fallen: ${s.deaths}`,
