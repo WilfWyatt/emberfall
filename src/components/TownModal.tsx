@@ -27,6 +27,7 @@ export default function TownModal({ state, dispatch, onClose }: Props) {
   const town = site?.town;
   const [tab, setTab] = useState<TownTab>('market');
   const [marketMode, setMarketMode] = useState<'buy' | 'sell'>('buy');
+  const [sellAllId, setSellAllId] = useState<string | null>(null);
   const player = state.player;
   const level = player.level;
   const gold = player.gold;
@@ -92,8 +93,8 @@ export default function TownModal({ state, dispatch, onClose }: Props) {
             <div className="market-pane">
               <div className="market-top">
                 <div className="segmented">
-                  <button className={marketMode === 'buy' ? 'active' : ''} onClick={() => setMarketMode('buy')}>Buy</button>
-                  <button className={marketMode === 'sell' ? 'active' : ''} onClick={() => setMarketMode('sell')}>Sell</button>
+                  <button className={marketMode === 'buy' ? 'active' : ''} onClick={() => { setMarketMode('buy'); setSellAllId(null); }}>Buy</button>
+                  <button className={marketMode === 'sell' ? 'active' : ''} onClick={() => { setMarketMode('sell'); setSellAllId(null); }}>Sell</button>
                 </div>
                 <span className="market-note">{marketMode === 'buy' ? 'Towns restock equipment rarely. Consumables are always available.' : 'The market pays half an item’s listed value. Quest items cannot be sold.'}</span>
               </div>
@@ -204,8 +205,18 @@ export default function TownModal({ state, dispatch, onClose }: Props) {
                             </div>
                             <div className="shop-actions">
                               <span className="shop-price">{unit} g each</span>
-                              <button className="btn btn-secondary btn-sm" onClick={() => dispatch({ type: 'SELL_ITEM', itemId: row.id, qty: 1 })}>Sell 1</button>
-                              {row.qty > 1 && <button className="btn btn-ghost btn-sm" onClick={() => dispatch({ type: 'SELL_ITEM', itemId: row.id, qty: row.qty })}>Sell All</button>}
+                              {row.qty > 1 && sellAllId === row.id ? (
+                                <>
+                                  <span className="sell-confirm-note">Sell all {row.qty} for {unit * row.qty} g?</span>
+                                  <button className="btn btn-danger btn-sm" onClick={() => { setSellAllId(null); dispatch({ type: 'SELL_ITEM', itemId: row.id, qty: row.qty }); }}>Sell All</button>
+                                  <button className="btn btn-ghost btn-sm" onClick={() => setSellAllId(null)}>Keep</button>
+                                </>
+                              ) : (
+                                <>
+                                  <button className="btn btn-secondary btn-sm" onClick={() => dispatch({ type: 'SELL_ITEM', itemId: row.id, qty: 1 })}>Sell 1</button>
+                                  {row.qty > 1 && <button className="btn btn-ghost btn-sm" onClick={() => setSellAllId(row.id)}>Sell All</button>}
+                                </>
+                              )}
                             </div>
                           </div>
                         );

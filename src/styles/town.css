@@ -176,6 +176,7 @@
 .req-note { display: inline-block; font-size: 0.76rem; color: #ffb08a; margin-top: 3px; }
 .shop-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
 .shop-price { font-family: var(--display); font-size: 0.8rem; color: var(--gold-bright); min-width: 46px; text-align: right; white-space: nowrap; }
+.sell-confirm-note { font-size: 0.78rem; line-height: 1.3; color: #f1d2cb; }
 .equipped-pill { font-family: var(--display); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: #a9e6b9; border: 1px solid rgba(111, 207, 139, 0.4); background: rgba(111, 207, 139, 0.1); padding: 3px 8px; border-radius: 999px; }
 
 /* Rumor board */
