@@ -2,15 +2,16 @@ import { useMemo, useState } from 'react';
 import { ArrowLeft, Check, ChevronRight, Dices, Heart, Minus, Plus, RotateCcw, Shield, Sparkles, Swords } from 'lucide-react';
 import { ANCESTRIES, ANCESTRY_MAP, CLASSES, CLASS_MAP, ORIGINS, ORIGIN_MAP, statMod, modStr } from '../game/data';
 import { ITEMS } from '../game/items';
+import { DEFAULT_DIFFICULTY, DIFFICULTIES, DIFFICULTY_MAP } from '../game/difficulty';
 import { derivePlayer, newPlayer, randomName } from '../game/rules';
 import { parseSeedInput, randomWorldSeed } from '../game/world';
 import { STAT_KEYS, STAT_NAMES } from '../game/types';
-import type { AncestryId, ClassId, Player, StatKey, Stats } from '../game/types';
+import type { AncestryId, ClassId, DifficultyId, Player, StatKey, Stats } from '../game/types';
 import Icon from './Icon';
 
 interface Props {
   onBack: () => void;
-  onStart: (player: Player, seed: number | null) => void;
+  onStart: (player: Player, seed: number | null, difficulty: DifficultyId) => void;
 }
 
 const ZERO_ALLOC: Stats = { might: 0, agility: 0, vitality: 0, intellect: 0, wisdom: 0, presence: 0 };
@@ -42,6 +43,7 @@ export default function CreationScreen({ onBack, onStart }: Props) {
   const [originTouched, setOriginTouched] = useState(false);
   const [allocTouched, setAllocTouched] = useState(false);
   const [alloc, setAlloc] = useState<Stats>({ ...ZERO_ALLOC, ...SUGGESTED.warrior });
+  const [difficulty, setDifficulty] = useState<DifficultyId>(DEFAULT_DIFFICULTY);
   const [seedText, setSeedText] = useState('');
   const seedCheck = useMemo(() => parseSeedInput(seedText), [seedText]);
   const seedValue = seedCheck.ok ? seedCheck.seed : null;
@@ -51,6 +53,7 @@ export default function CreationScreen({ onBack, onStart }: Props) {
   const anc = ANCESTRY_MAP[ancestryId];
   const cls = CLASS_MAP[classId];
   const origin = ORIGIN_MAP[originId];
+  const diff = DIFFICULTY_MAP[difficulty];
 
   const stats: Stats = useMemo(() => {
     const out = { ...ZERO_ALLOC };
@@ -228,6 +231,25 @@ export default function CreationScreen({ onBack, onStart }: Props) {
             </div>
             <p className="alloc-footnote">Ancestry and past already add their bonuses above. Higher attributes raise your modifiers: 12–13 is +1, 14–15 is +2, 16–17 is +3, 18–19 is +4.</p>
           </section>
+
+          {/* VI. Difficulty */}
+          <section className="creation-section">
+            <div className="creation-section-head"><span className="section-num">VI</span><div><h2>Your Difficulty</h2><p>How hard the road fights back. This choice is fixed for the journey.</p></div></div>
+            <div className="choice-grid origin-grid" role="group" aria-label="Difficulty">
+              {DIFFICULTIES.map((d) => {
+                const active = d.id === difficulty;
+                return (
+                  <button key={d.id} type="button" className={`choice-card ${active ? 'selected' : ''}`} aria-pressed={active} onClick={() => setDifficulty(d.id)}>
+                    <div className="choice-card-top">
+                      <div><h3>{d.name}</h3><span className="choice-epithet">{d.tagline}</span></div>
+                      {active && <span className="choice-check"><Check size={14} /></span>}
+                    </div>
+                    <p>{d.description}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
         </div>
 
         {/* Summary */}
@@ -275,6 +297,11 @@ export default function CreationScreen({ onBack, onStart }: Props) {
               </ul>
             </div>
 
+            <div className="summary-block">
+              <h3>Difficulty</h3>
+              <p className="summary-note"><strong>{diff.name}.</strong> {diff.description}</p>
+            </div>
+
             <div className="summary-block seed-block">
               <h3>World Seed</h3>
               <div className="seed-row">
@@ -311,7 +338,7 @@ export default function CreationScreen({ onBack, onStart }: Props) {
               </ul>
             </div>
 
-            <button className="btn btn-primary btn-lg summary-begin" disabled={!canStart} onClick={() => onStart(newPlayer({ name: name.trim(), ancestryId, classId, originId, allocated: alloc }), seedValue)}>
+            <button className="btn btn-primary btn-lg summary-begin" disabled={!canStart} onClick={() => onStart(newPlayer({ name: name.trim(), ancestryId, classId, originId, allocated: alloc }), seedValue, difficulty)}>
               {!seedCheck.ok ? 'Fix the Seed' : pointsLeft > 0 ? `Spend ${pointsLeft} more point${pointsLeft === 1 ? '' : 's'}` : !name.trim() ? 'Enter a Name' : 'Begin Your Journey'} <ChevronRight size={19} />
             </button>
             <p className="summary-footnote">Your world is generated when you begin. It is saved in this browser after every action. Your world seed is shown in the game menu.</p>

@@ -125,10 +125,10 @@ export function makePlayerCombatant(player: Player): Combatant {
   };
 }
 
-export function makeEnemyCombatant(def: EnemyDef, index: number, spawn: { elite?: boolean }, rng: () => number): Combatant {
+export function makeEnemyCombatant(def: EnemyDef, index: number, spawn: { elite?: boolean }, rng: () => number, hpMult = 1): Combatant {
   const elite = !!spawn.elite && !def.boss;
   const mult = elite ? 1.5 : 1;
-  const hp = Math.round(def.hp * (elite ? 1.5 : 1));
+  const hp = Math.max(1, Math.round(def.hp * mult * hpMult));
   const goldRoll = Math.floor(rng() * (def.gold[1] - def.gold[0] + 1)) + def.gold[0];
   return {
     id: `e${index}_${def.id}`,
@@ -201,7 +201,7 @@ export function planIntent(b: BattleState, c: Combatant, rng: () => number = Mat
 }
 
 // ─── Battle creation ─────────────────────────────────────────────────────────
-export function createBattle(setup: BattleSetup, player: Player, biome: BiomeId, rng: () => number = Math.random): BattleState {
+export function createBattle(setup: BattleSetup, player: Player, biome: BiomeId, rng: () => number = Math.random, enemyHpMult = 1): BattleState {
   const field = resolveField(setup.field, biome);
   const pc = makePlayerCombatant(player);
   const enemies: Combatant[] = [];
@@ -209,7 +209,7 @@ export function createBattle(setup: BattleSetup, player: Player, biome: BiomeId,
   for (const spawn of setup.enemies) {
     const def = ENEMIES[spawn.id];
     if (!def) continue;
-    enemies.push(makeEnemyCombatant(def, ei, spawn, rng));
+    enemies.push(makeEnemyCombatant(def, ei, spawn, rng, enemyHpMult));
     ei++;
   }
   // Disambiguate duplicate names

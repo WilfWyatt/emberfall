@@ -35,6 +35,7 @@ import {
 } from './battle';
 import { BIOME_INFO, advanceClock, findPath, generateWorld, getTile, isValidWorldSeed, randomWorldSeed, weatherForDay, weatherDef } from './world';
 import { COMPANIONS, COMPANION_ERRAND_ROADS, COMPANION_GOLD_SHARE_PCT, companionById } from './companions';
+import { DEFAULT_DIFFICULTY, DIFFICULTY_IDS, difficultyOf } from './difficulty';
 import {
   buildCompanionErrand,
   companionErrandOfferId,
@@ -45,6 +46,7 @@ import {
 import { STAT_KEYS, STAT_NAMES } from './types';
 import type {
   BattleSetup,
+  DifficultyId,
   EventOutcome,
   GameEvent,
   GameState,
@@ -429,7 +431,7 @@ interface EventChoiceResultInternal {
 // ─── Battles: starting, syncing, resolving ───────────────────────────────────
 function startBattle(state: GameState, setup: BattleSetup) {
   const tile = getTile(state.world, state.tileId);
-  const b = createBattle(setup, state.player, tile.biome);
+  const b = createBattle(setup, state.player, tile.biome, Math.random, difficultyOf(state).enemyHpMult);
   if (state.player.blessings > 0) state.player.blessings -= 1;
   state.battle = b;
   state.event = null;
@@ -515,30 +517,33 @@ function handleBattleResolution(state: GameState) {
   }
   if (b.phase === 'lost' && b.rewards && !('goldLost' in b.rewards)) {
     const d = derivePlayer(state.player);
-    const goldLost = Math.floor(state.player.gold * 0.2);
+    const diff = difficultyOf(state);
+    const goldLost = Math.floor(state.player.gold * diff.defeatGoldPct);
     state.player.gold = Math.max(0, state.player.gold - goldLost);
     state.stats.deaths += 1;
     const sanctuaryTile = state.world.tiles[state.sanctuaryTileId];
     const retreatTo = sanctuaryTile.site?.name ?? sanctuaryTile.name;
-    const prevDay = state.day;
-    state.day += 1;
-    state.hour = 8;
-    state.weather = weatherForDay(state.world.seed, state.day, state.weather);
+    const daysLost = diff.defeatDaysLost;
+    state.day += daysLost;
+    if (daysLost > 0) {
+      state.hour = 8;
+      state.weather = weatherForDay(state.world.seed, state.day, state.weather);
+    }
     state.tileId = state.sanctuaryTileId;
     markVisited(state, state.tileId);
     state.player.hp = Math.max(1, Math.floor(d.maxHp * 0.5));
     state.player.resource = Math.floor(d.maxResource * 0.5);
-    b.rewards = { xp: 0, gold: 0, items: [], goldLost, retreatTo };
-    if (state.day > prevDay) {
-      addJournal(state, `You wake at ${retreatTo} on day ${state.day}, lighter by ${goldLost} gold and carrying new scars.`, 'battle');
-    }
+    b.rewards = { xp: 0, gold: 0, items: [], goldLost, retreatTo, daysLost };
+    addJournal(state, daysLost > 0
+      ? `You wake at ${retreatTo} on day ${state.day}, lighter by ${goldLost} gold and carrying new scars.`
+      : `You wake at ${retreatTo}, lighter by ${goldLost} gold and carrying new scars.`, 'battle');
   }
 }
 
 export { buildEventResult };
 
 // ─── New game ────────────────────────────────────────────────────────────────
-export function createNewGame(player: Player, fixedSeed?: number): GameState {
+export function createNewGame(player: Player, fixedSeed?: number, difficulty: DifficultyId = DEFAULT_DIFFICULTY): GameState {
   const seed = isValidWorldSeed(fixedSeed) ? fixedSeed : randomWorldSeed();
   const world = generateWorld(seed);
   const start = world.startTile;
@@ -548,6 +553,7 @@ export function createNewGame(player: Player, fixedSeed?: number): GameState {
     version: SAVE_VERSION,
     world,
     player,
+    difficulty,
     mainQuest: { stage: 0, spireTileId: start, throneTileId: start, endingSeen: false },
     epilogue: defaultEpilogue(),
     tileId: start,
@@ -1466,6 +1472,7 @@ function validPlayer(player: unknown): Player | null {
 
 function validSaveState(parsed: unknown): GameState | null {
   if (!isRecord(parsed) || parsed.version !== SAVE_VERSION) return null;
+  if (parsed.difficulty !== undefined && (!isStr(parsed.difficulty) || !DIFFICULTY_IDS.has(parsed.difficulty))) return null;
   const world = parsed.world;
   const player = validPlayer(parsed.player);
   if (!validWorld(world) || !player) return null;
@@ -1531,6 +1538,7 @@ export function parseSave(raw: string): GameState | null {
       ? state.pendingBoonChoices.map((b) => BOONS.find((x) => x.id === b.id)!).filter(Boolean)
       : null;
     state.autoTravel = false;
+    state.difficulty = state.difficulty ?? DEFAULT_DIFFICULTY;
     state.notice = state.notice && isRecord(state.notice) && isStr(state.notice.text) ? state.notice : null;
     state.event = state.event ?? null;
     state.battle = state.battle ?? null;

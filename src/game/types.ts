@@ -296,6 +296,8 @@ export interface BattleRewards {
   items: { id: string; qty: number }[];
   goldLost?: number;
   retreatTo?: string;
+  /** Days lost on defeat. Zero on Gentle. */
+  daysLost?: number;
   /** Gold taken by the companion's share, when one travels with you. */
   companionCut?: number;
   companionName?: string;
@@ -638,10 +640,14 @@ export interface EpilogueState {
   crownClaimed: boolean;
 }
 
+export type DifficultyId = 'gentle' | 'standard' | 'hard';
+
 export interface GameState {
   version: number;
   world: World;
   player: Player;
+  /** Chosen at hero creation. Old saves without it are Standard. */
+  difficulty: DifficultyId;
   mainQuest: MainQuestState;
   epilogue: EpilogueState;
   tileId: number;

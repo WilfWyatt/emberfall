@@ -9,6 +9,7 @@ import { enemyAbility } from '../game/enemies';
 import { ITEMS } from '../game/items';
 import { basicAttack, currentCombatant, findCombatant, playerCombatant } from '../game/battle';
 import { companionById } from '../game/companions';
+import { dayCount } from '../game/difficulty';
 import { BIOME_INFO, weatherDef } from '../game/world';
 import type { GameAction } from '../game/engine';
 import type { AbilityDef, BattleFx, Combatant, ConsumableDef, GameState } from '../game/types';
@@ -288,6 +289,7 @@ export default function BattleScreen({ state, dispatch }: Props) {
   };
 
   const rewards = b.rewards;
+  const daysLost = rewards?.daysLost ?? 0;
   const canFlee = b.context.fleeable !== false;
 
   return (
@@ -549,12 +551,12 @@ export default function BattleScreen({ state, dispatch }: Props) {
                 <h2>You Fall</h2>
                 <p className="result-lead">Cold ground. A sound like a bell rung underwater. Then nothing.</p>
                 <p className="result-text">
-                  You wake at <strong>{rewards?.retreatTo ?? 'your sanctuary'}</strong>, a day older and lighter by <strong>{rewards?.goldLost ?? 0} gold</strong>. Your wounds are half-closed and your reserve is half-full. The world has not ended. Neither have you.
+                  You wake at <strong>{rewards?.retreatTo ?? 'your sanctuary'}</strong>, {daysLost > 0 ? `${dayCount(daysLost)} older` : 'no worse for time'} and lighter by <strong>{rewards?.goldLost ?? 0} gold</strong>. Your wounds are half-closed and your reserve is half-full. The world has not ended. Neither have you.
                 </p>
                 <div className="result-rewards">
                   <div className="reward-line"><span><Coins size={15} /> Coin lost</span><strong className="loss">−{rewards?.goldLost ?? 0} gold</strong></div>
                   <div className="reward-line"><span><Icon name="flag" size={15} /> Retreat</span><strong>{rewards?.retreatTo ?? 'Sanctuary'}</strong></div>
-                  <div className="reward-line"><span><Icon name="hourglass" size={15} /> Time passes</span><strong>1 day</strong></div>
+                  <div className="reward-line"><span><Icon name="hourglass" size={15} /> Time passes</span><strong>{daysLost > 0 ? dayCount(daysLost) : 'No days'}</strong></div>
                 </div>
                 <JourneySummary state={state} kind="defeat" />
                 <p className="result-note">Some fights are not meant to be won the first time. Rest, buy better gear, and come back.</p>

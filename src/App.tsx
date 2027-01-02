@@ -272,7 +272,7 @@ export default function App() {
     return (
       <CreationScreen
         onBack={() => setRoute('title')}
-        onStart={(player, seed) => startGame(createNewGame(player, seed ?? undefined))}
+        onStart={(player, seed, difficulty) => startGame(createNewGame(player, seed ?? undefined, difficulty))}
       />
     );
   }
