@@ -26,6 +26,9 @@
 .event-body { padding: 17px 22px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 11px; }
 .event-para { color: #d8d0c1; font-size: 1rem; line-height: 1.58; margin: 0; }
 .event-para:first-of-type::first-letter { font-family: var(--display); font-size: 1.55em; float: left; line-height: 0.9; padding: 2px 5px 0 0; color: var(--gold-bright); }
+.event-companion-line { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 10px; border-left: 2px solid rgba(220, 185, 116, 0.5); background: rgba(220, 185, 116, 0.06); border-radius: 0 8px 8px 0; color: #c9bfae; font-size: 0.92rem; font-style: italic; line-height: 1.45; }
+.event-companion-line strong { color: #e3c98e; font-style: normal; font-weight: 600; }
+.event-companion-icon { color: #dcb974; flex-shrink: 0; margin-top: 2px; display: inline-flex; }
 .event-choices { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .event-choice {
   display: flex;

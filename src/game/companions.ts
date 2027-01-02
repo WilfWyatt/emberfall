@@ -10,6 +10,8 @@ export interface CompanionDef {
   statBonuses: Partial<Record<StatKey, number>>;
   /** Short flavor line shown in towns. */
   line: string;
+  /** Short reaction lines shown in camps and on the road. */
+  reactions: { camp: string; road: string };
   /** Short text for the perk this companion grants besides the stat bonuses. */
   perk: string;
   /** Added to the road encounter chance. Negative numbers make encounters rarer. */
@@ -42,6 +44,10 @@ export const COMPANIONS: CompanionDef[] = [
     cost: 80,
     statBonuses: { might: 1, vitality: 1 },
     line: 'Tamsin sharpens her blade and says nothing. Her presence is enough.',
+    reactions: {
+      camp: 'Tamsin takes the first watch, her back to the fire and her eyes on the dark.',
+      road: 'Tamsin loosens her blade in its sheath and steps up beside you.',
+    },
     perk: 'Keeps watch: ambushes are half as likely.',
     ambushMod: 0.5,
     support: {
@@ -58,6 +64,10 @@ export const COMPANIONS: CompanionDef[] = [
     cost: 80,
     statBonuses: { vitality: 1, wisdom: 1 },
     line: 'Lira hums as she sorts her pouches. She has a remedy for most things.',
+    reactions: {
+      camp: 'Lira steeps a pot of bitterroot tea on the coals and makes sure you drink it.',
+      road: 'Lira studies the road ahead and checks the pouches at her belt.',
+    },
     perk: 'Tends the camp: camp events are half as likely.',
     campEventMod: 0.5,
     support: {
@@ -74,6 +84,10 @@ export const COMPANIONS: CompanionDef[] = [
     cost: 80,
     statBonuses: { agility: 1, wisdom: 1 },
     line: 'Kael points out a track you would have missed.',
+    reactions: {
+      camp: "Kael scratches a map of tomorrow's road into the dirt by the fire.",
+      road: 'Kael stops, tilts his head, and points two fingers down the road.',
+    },
     perk: 'Reads the land: road encounters are 8% less likely.',
     roadEncounterMod: -0.08,
     support: {
@@ -90,6 +104,10 @@ export const COMPANIONS: CompanionDef[] = [
     cost: 80,
     statBonuses: { intellect: 1, presence: 1 },
     line: 'Oren marks another ruin on his map and smiles.',
+    reactions: {
+      camp: 'Oren reads by the firelight until the pages blur, then turns one more.',
+      road: 'Oren hums an old verse and watches the road for its next line.',
+    },
     perk: 'Shares old lore: event XP is 25% higher.',
     eventXpPct: 25,
     support: {

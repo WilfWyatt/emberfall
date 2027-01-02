@@ -718,12 +718,14 @@ function doCamp(state: GameState) {
   state.player.resource = d.maxResource;
   state.autoTravel = false;
   const at = state.world.tiles[state.tileId].name;
-  addJournal(state, `You make camp near ${at}, eat one ration, and wake restored.`, 'travel');
-  const campEventChance = 0.32 * (companionById(state.player.companionId)?.campEventMod ?? 1);
+  const companion = companionById(state.player.companionId);
+  const campReaction = companion ? companion.reactions.camp : null;
+  addJournal(state, `You make camp near ${at}, eat one ration, and wake restored.${campReaction ? ` ${campReaction}` : ''}`, 'travel');
+  const campEventChance = 0.32 * (companion?.campEventMod ?? 1);
   if (Math.random() < campEventChance) {
     openEvent(state, buildCampEvent(makeCtx(state, 'camp')));
   } else {
-    notify(state, 'You make camp, eat a ration, and wake fully restored.', 'good');
+    notify(state, `You make camp, eat a ration, and wake fully restored.${campReaction ? ` ${campReaction}` : ''}`, 'good');
   }
 }
 

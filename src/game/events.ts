@@ -8,6 +8,7 @@ import type {
   Tile,
   World,
 } from './types';
+import { companionById } from './companions';
 import { buildEncounter } from './enemies';
 import { ITEMS, rollLoot } from './items';
 import { buildProceduralEvent } from './procedural';
@@ -474,12 +475,19 @@ function pickTemplate(ctx: EventCtx): EventTemplate | null {
   return eligible[eligible.length - 1];
 }
 
+/** Add a short reaction from the traveling companion, if there is one. */
+function withCompanionReaction(ctx: EventCtx, event: GameEvent, kind: 'camp' | 'road'): GameEvent {
+  const def = companionById(ctx.state.player.companionId);
+  if (!def) return event;
+  return { ...event, companionLine: { name: def.name.split(' ')[0], text: def.reactions[kind], icon: def.icon } };
+}
+
 export function buildRoadEvent(ctx: EventCtx): GameEvent {
   if (ctx.rng() < 0.62) {
     const t = pickTemplate({ ...ctx, source: 'road' });
-    if (t) return t.build({ ...ctx, source: 'road' });
+    if (t) return withCompanionReaction(ctx, t.build({ ...ctx, source: 'road' }), 'road');
   }
-  return buildProceduralEvent({ ...ctx, source: 'road' });
+  return withCompanionReaction(ctx, buildProceduralEvent({ ...ctx, source: 'road' }), 'road');
 }
 
 export function buildSearchEvent(ctx: EventCtx): GameEvent {
@@ -492,7 +500,8 @@ export function buildSearchEvent(ctx: EventCtx): GameEvent {
 
 export function buildCampEvent(ctx: EventCtx): GameEvent {
   const t = pickTemplate({ ...ctx, source: 'camp' });
-  return t ? t.build({ ...ctx, source: 'camp' }) : buildProceduralEvent({ ...ctx, source: 'camp' });
+  const event = t ? t.build({ ...ctx, source: 'camp' }) : buildProceduralEvent({ ...ctx, source: 'camp' });
+  return withCompanionReaction(ctx, event, 'camp');
 }
 
 // ─── Site events ─────────────────────────────────────────────────────────────

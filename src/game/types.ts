@@ -587,6 +587,8 @@ export interface GameEvent {
     check?: { stat: StatKey; roll: number; mod: number; dc: number; success: boolean };
     effects: string[];
   };
+  /** Short line from the traveling companion, shown above the choices. */
+  companionLine?: { name: string; text: string; icon: string };
   pendingBattle?: BattleSetup;
   pendingRelic?: string; // relic item acquired after battle
   closesOnContinue?: boolean;

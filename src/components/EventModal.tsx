@@ -84,6 +84,13 @@ export default function EventModal({ state, dispatch }: Props) {
         <div className="event-body">
           {!res && ev.body.map((para, i) => <p key={i} className="event-para">{para}</p>)}
 
+          {!res && ev.companionLine && (
+            <p className="event-companion-line">
+              <span className="event-companion-icon"><Icon name={ev.companionLine.icon} size={15} /></span>
+              <span><strong>{ev.companionLine.name}</strong> — {ev.companionLine.text}</span>
+            </p>
+          )}
+
           {!res && (
             <div className="event-choices">
               {ev.choices.map((ch) => {
